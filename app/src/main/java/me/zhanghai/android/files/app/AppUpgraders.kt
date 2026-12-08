@@ -236,6 +236,11 @@ internal fun upgradeAppTo1_2_0() {
 
 private fun migrateStoragesSetting1_2_0() {
     val key = application.getString(R.string.pref_key_storages)
+    // Defense in depth: this migration creates the storages setting and must never rewrite an
+    // existing one (re-running it would wipe user-added network connections).
+    if (defaultSharedPreferences.contains(key)) {
+        return
+    }
     val storages = (listOf(FileSystemRoot(null, true), PrimaryStorageVolume(null, true))
         + DocumentTreeUri.persistedUris.map {
             DocumentTree(
