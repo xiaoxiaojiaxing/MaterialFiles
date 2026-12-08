@@ -409,6 +409,15 @@
     <string name="storage_add_storage_sftp_server">SFTP 服务器</string>
     <string name="storage_add_storage_smb_server">SMB 服务器</string>
     <string name="storage_add_storage_webdav_server">WebDAV 服务器</string>
+    <string name="storage_add_storage_open_list">OpenList 存储</string>
+    <string name="open_list_add_storage">添加 OpenList 存储</string>
+    <string name="open_list_edit_storage">编辑 OpenList 存储</string>
+    <string name="open_list_storage_name">名称</string>
+    <string name="open_list_storage_driver">驱动</string>
+    <string name="open_list_search_driver">搜索驱动</string>
+    <string name="open_list_driver_load_failed">加载驱动失败：%1$s</string>
+    <string name="open_list_save_failed">保存失败：%1$s</string>
+    <string name="open_list_driver_missing">缺少驱动类型</string>
     <string name="storage_edit_device_storage_title">编辑设备存储空间</string>
     <string name="storage_edit_device_storage_name">名称</string>
     <string name="storage_edit_device_storage_path">路径</string>

@@ -1,16 +1,19 @@
-# Material Files（支持重定向的分支）
+# Material Files（增强分支）
 
 [English](README.md)
 
 [![Release](https://img.shields.io/github/v/release/xiaoxiaojiaxing/MaterialFiles)](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
-这是 [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的一个分支。它保留了原有的 Material Design 文件管理器，并为 WebDAV、FTP、SFTP 和 SMB 增加了重定向感知的网络存储支持。
+这是 [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的一个分支。它保留了原有的 Material Design 文件管理器，并在其基础上增强了重定向感知的网络存储支持（WebDAV、FTP、SFTP、SMB），以及内置的 OpenList 引擎——让数十种网盘与对象存储后端可以直接接入。
 
 ## 关于
 
 Material Files 是一款开源的 Material Design Android 文件管理器。它以简洁、一致的界面管理本地文件、Root 权限文件、压缩包和网络存储。
 
-本分支专注于一项额外能力：当配置的主机名只是转发到另一个地址的前端时，应用会解析重定向并连接到实际生效的主机，而不是直接失败。这对于位于域名前端或 Cloudflare 式重定向之后的自托管服务尤其有用。
+本增强分支带来两项主要能力：
+
+1. **重定向感知的网络存储**：当配置的主机名只是转发到另一个地址的前端时，应用会解析重定向并连接到实际生效的主机，而不是直接失败。这对于位于域名前端或 Cloudflare 式重定向之后的自托管服务尤其有用。
+2. **内置 OpenList 存储**：应用内嵌了 [OpenList](https://github.com/OpenListTeam/OpenList) 核心，OpenList 支持的所有存储驱动（115 云、阿里云盘、百度网盘、OneDrive、Google Drive、S3 等等）都可以直接从"添加存储空间"对话框添加，并像本地目录一样浏览。
 
 ## 主要功能
 
@@ -21,6 +24,7 @@ Material Files 是一款开源的 Material Design Android 文件管理器。它�
 - **网络存储**：
   - WebDAV（`dav` / `davs`），支持无验证、密码（Basic/Digest）或访问令牌（Bearer）认证。
   - FTP / FTPS、SFTP 和 SMB。
+- **OpenList 云存储（内置）**：可添加 OpenList 支持的任意存储驱动——网盘（115 云、阿里云盘、百度网盘、123 盘、PikPak、迅雷、夸克、UC、微云等）、对象存储（S3、Azure Blob、B2、MinIO、腾讯云 COS、阿里云 OSS、华为云 OBS 等）以及远程/本地驱动。每个驱动提供由驱动元数据生成的专属配置表单；文件通过内嵌核心的本地 WebDAV 端点浏览。
 - **重定向感知连接**：
   - WebDAV：跟随 HTTP 301/302/303/307/308 重定向，包括 HTTPS → HTTP；保留 WebDAV 方法、请求体和查询字符串；当前端剥离原始路径前缀时，自动发现真实的 WebDAV 端点；使 MOVE/COPY 的 `Destination` 与实际生效主机保持一致。
   - FTP、SFTP 和 SMB：探测 `https://<host>/` 和 `http://<host>/`，跟随重定向，并将解析出的主机用于协议连接。每次新建连接时都会重新检测，以便捕获变更后的重定向目标。
@@ -45,6 +49,7 @@ Material Files 是一款开源的 Material Design Android 文件管理器。它�
 - NDK 30.0.16248370
 - CMake 3.22.1
 - Android minSdk 23（Android 6.0 及以上）
+- Go 1.24+ 与 `gomobile`（仅在需要重建内嵌 OpenList 绑定 `app/libs/openlistlib.aar` 时才需要；常规构建使用预编译 AAR 即可）
 
 在 `local.properties` 中设置 `sdk.dir`，然后运行：
 
@@ -67,6 +72,7 @@ APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。
 3. 选择存储类型：
    - **WebDAV**：填写主机、端口、路径、协议（`dav` 或 `davs`）和验证方式。对于会重定向的前端，保留你在浏览器中常用的主机名和路径即可，应用会自动解析重定向。
    - **FTP / SFTP / SMB**：填写主机、端口、路径/共享名、用户名和凭据。若主机名存在重定向，应用会连接到解析出的主机，同时保留你配置的服务端口。
+   - **OpenList 存储**：从列表（可搜索）中选择任意网盘或对象存储驱动，填写该驱动的配置表单（Cookie、访问密钥、存储桶设置等），设置挂载路径并保存。存储会出现在导航抽屉中，可以像本地目录一样浏览。
 4. 点击 **连接并添加**。连接成功后，存储会出现在导航抽屉中，可以像本地目录一样浏览。
 
 ## 配置要求

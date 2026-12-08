@@ -14,15 +14,18 @@ import me.zhanghai.android.files.coil.initializeCoil
 import me.zhanghai.android.files.filejob.fileJobNotificationTemplate
 import me.zhanghai.android.files.ftpserver.ftpServerServiceNotificationTemplate
 import me.zhanghai.android.files.hiddenapi.HiddenApi
+import me.zhanghai.android.files.openlist.OpenListRuntime
 import me.zhanghai.android.files.provider.FileSystemProviders
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.storage.FtpServerAuthenticator
+import me.zhanghai.android.files.storage.OpenListStorage
 import me.zhanghai.android.files.storage.SftpServerAuthenticator
 import me.zhanghai.android.files.storage.SmbServerAuthenticator
 import me.zhanghai.android.files.storage.StorageVolumeListLiveData
 import me.zhanghai.android.files.storage.WebDavServerAuthenticator
 import me.zhanghai.android.files.theme.custom.CustomThemeHelper
 import me.zhanghai.android.files.theme.night.NightModeHelper
+import me.zhanghai.android.files.util.valueCompat
 import java.util.Properties
 import me.zhanghai.android.files.provider.ftp.client.Client as FtpClient
 import me.zhanghai.android.files.provider.sftp.client.Client as SftpClient
@@ -80,6 +83,16 @@ private fun initializeLiveDataObjects() {
     // Force initialization of LiveData objects so that it won't happen on a background thread.
     StorageVolumeListLiveData.value
     Settings.FILE_LIST_DEFAULT_DIRECTORY.value
+    Settings.STORAGES.value
+    // Warm up the embedded OpenList core in the background when OpenList-backed
+    // storages exist, so browsing them does not pay the first-start cost. The
+    // check must happen here on the main thread; only the core startup is
+    // dispatched to a background executor.
+    if (Settings.STORAGES.valueCompat.any { it is OpenListStorage }) {
+        AsyncTask.THREAD_POOL_EXECUTOR.execute {
+            runCatching { OpenListRuntime.ensureStarted() }
+        }
+    }
 }
 
 private fun initializeCustomTheme() {

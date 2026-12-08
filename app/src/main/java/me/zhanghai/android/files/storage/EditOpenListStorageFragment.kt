@@ -1,0 +1,304 @@
+/*
+ * Copyright (c) 2026 Material Files (enhance fork) contributors
+ * All Rights Reserved.
+ */
+
+package me.zhanghai.android.files.storage
+
+import android.app.Activity
+import android.os.Bundle
+import android.text.InputType
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.LinearLayout
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.launch
+import kotlinx.parcelize.Parcelize
+import me.zhanghai.android.files.R
+import me.zhanghai.android.files.databinding.EditOpenListStorageFragmentBinding
+import me.zhanghai.android.files.openlist.DriverInfo
+import me.zhanghai.android.files.openlist.DriverItem
+import me.zhanghai.android.files.util.ActionState
+import me.zhanghai.android.files.util.ParcelableArgs
+import me.zhanghai.android.files.util.args
+import me.zhanghai.android.files.util.fadeToVisibilityUnsafe
+import me.zhanghai.android.files.util.finish
+import me.zhanghai.android.files.util.isFinished
+import me.zhanghai.android.files.util.isReady
+import me.zhanghai.android.files.util.isRunning
+import me.zhanghai.android.files.util.putArgs
+import me.zhanghai.android.files.util.setResult
+import me.zhanghai.android.files.util.showToast
+import me.zhanghai.android.files.util.viewModels
+
+/**
+ * Dynamic configuration form for an OpenList storage driver. Field definitions
+ * come from the embedded core's driver metadata (common + additional items).
+ */
+class EditOpenListStorageFragment : Fragment() {
+    private val args by args<Args>()
+
+    private val viewModel by viewModels { { EditOpenListStorageViewModel() } }
+
+    private lateinit var binding: EditOpenListStorageFragmentBinding
+
+    private val fieldViews = mutableMapOf<String, View>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        lifecycleScope.launchWhenStarted {
+            launch { viewModel.loadState.collect { onLoadStateChanged(it) } }
+            launch { viewModel.saveState.collect { onSaveStateChanged(it) } }
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View =
+        EditOpenListStorageFragmentBinding.inflate(inflater, container, false)
+            .also { binding = it }
+            .root
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        val toolbar = binding.toolbar
+        toolbar.setTitle(
+            if (args.storage != null) R.string.open_list_edit_storage
+            else R.string.open_list_add_storage
+        )
+        toolbar.setNavigationIcon(R.drawable.close_icon_white_24dp)
+        toolbar.setNavigationOnClickListener { finish() }
+
+        binding.driverEdit.setText(args.driver ?: args.storage?.driver ?: "")
+
+        args.storage?.let { storage ->
+            binding.nameEdit.setText(storage.customName ?: "")
+            if (args.driver == null) {
+                binding.driverEdit.setText(storage.driver)
+            }
+        }
+
+        binding.removeButton.isVisible = args.storage != null
+        binding.removeButton.setOnClickListener { removeStorage() }
+        binding.cancelButton.setOnClickListener { finish() }
+        binding.saveButton.setOnClickListener { save() }
+
+        val driver = args.driver ?: args.storage?.driver
+        if (driver.isNullOrEmpty()) {
+            showToast(R.string.open_list_driver_missing)
+            finish()
+            return
+        }
+        // The ViewModel survives configuration changes; only load once. The
+        // load-state flow re-emits the current state after recreation and
+        // rebuilds the form via onLoadStateChanged.
+        if (viewModel.formState.value.driverInfo == null) {
+            viewModel.load(driver, args.storage)
+        }
+    }
+
+    private fun onLoadStateChanged(state: ActionState<String, DriverInfo>) {
+        when (state) {
+            is ActionState.Ready -> Unit
+            is ActionState.Running -> {
+                binding.progress.fadeToVisibilityUnsafe(true)
+            }
+            is ActionState.Success -> {
+                binding.progress.fadeToVisibilityUnsafe(false)
+                buildForm(state.result)
+            }
+            is ActionState.Error -> {
+                binding.progress.fadeToVisibilityUnsafe(false)
+                showToast(
+                    getString(R.string.open_list_driver_load_failed, state.throwable.message)
+                )
+                finish()
+            }
+        }
+    }
+
+    private fun onSaveStateChanged(state: ActionState<EditOpenListStorageViewModel.SaveArgs, OpenListStorage>) {
+        when (state) {
+            is ActionState.Ready -> Unit
+            is ActionState.Running -> {
+                binding.saveButton.isEnabled = false
+                binding.progress.fadeToVisibilityUnsafe(true)
+            }
+            is ActionState.Success -> {
+                binding.progress.fadeToVisibilityUnsafe(false)
+                binding.saveButton.isEnabled = true
+                requireActivity().apply {
+                    setResult(Activity.RESULT_OK)
+                    finish()
+                }
+            }
+            is ActionState.Error -> {
+                binding.progress.fadeToVisibilityUnsafe(false)
+                binding.saveButton.isEnabled = true
+                showToast(
+                    getString(R.string.open_list_save_failed, state.throwable.message)
+                )
+                viewModel.finishSave()
+            }
+        }
+    }
+
+    /** Builds the dynamic form below the name/driver fields. */
+    private fun buildForm(info: DriverInfo) {
+        val state = viewModel.formState.value
+        fieldViews.clear()
+        // Remove previously generated fields (name and driver stay at the top).
+        while (binding.fieldsLayout.childCount > 2) {
+            binding.fieldsLayout.removeViewAt(binding.fieldsLayout.childCount - 1)
+        }
+
+        val items = info.common + info.additional
+        for (item in items) {
+            when (item.type) {
+                "bool" -> buildBoolField(item, state.common[item.name] ?: state.additional[item.name])
+                "select" -> buildSelectField(
+                    item,
+                    state.common[item.name] ?: state.additional[item.name]
+                )
+                "number" -> buildTextField(
+                    item,
+                    state.common[item.name] ?: state.additional[item.name],
+                    InputType.TYPE_CLASS_NUMBER
+                )
+                "float" -> buildTextField(
+                    item,
+                    state.common[item.name] ?: state.additional[item.name],
+                    InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                )
+                else -> buildTextField(
+                    item,
+                    state.common[item.name] ?: state.additional[item.name],
+                    if (item.type == "text") {
+                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    } else {
+                        InputType.TYPE_CLASS_TEXT
+                    }
+                )
+            }
+        }
+    }
+
+    private fun buildTextField(item: DriverItem, value: String?, inputType: Int) {
+        val layout = TextInputLayout(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            hint = item.name
+            isHelperTextEnabled = item.help.isNotEmpty()
+            helperText = item.help
+            isErrorEnabled = item.required
+        }
+        val edit = TextInputEditText(layout.context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            this.inputType = inputType
+            setText(value ?: item.default)
+        }
+        layout.addView(edit)
+        binding.fieldsLayout.addView(layout)
+        fieldViews[item.name] = edit
+    }
+
+    private fun buildSelectField(item: DriverItem, value: String?) {
+        val layout = TextInputLayout(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            hint = item.name
+            isHelperTextEnabled = item.help.isNotEmpty()
+            helperText = item.help
+        }
+        val options = item.optionList
+        val edit = MaterialAutoCompleteTextView(layout.context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            setAdapter(
+                ArrayAdapter(context, android.R.layout.simple_list_item_1, options)
+            )
+            setText(value?.takeIf { it.isNotEmpty() } ?: item.default, false)
+        }
+        layout.addView(edit)
+        binding.fieldsLayout.addView(layout)
+        fieldViews[item.name] = edit
+    }
+
+    private fun buildBoolField(item: DriverItem, value: String?) {
+        // SwitchCompat (not MaterialSwitch) to stay compatible with the app
+        // theme; textOn/textOff must be non-null to avoid a StaticLayout NPE.
+        val switch = androidx.appcompat.widget.SwitchCompat(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            textOn = ""
+            textOff = ""
+            text = item.name
+            isChecked = (value ?: item.default).equals("true", true) || (value ?: item.default) == "1"
+        }
+        binding.fieldsLayout.addView(switch)
+        fieldViews[item.name] = switch
+    }
+
+    private fun fieldValue(view: View?): String = when (view) {
+        is androidx.appcompat.widget.SwitchCompat -> if (view.isChecked) "true" else "false"
+        is TextInputEditText -> view.text?.toString() ?: ""
+        is MaterialAutoCompleteTextView -> view.text?.toString() ?: ""
+        else -> ""
+    }
+
+    private fun save() {
+        val driver = args.driver ?: args.storage?.driver ?: return
+        val state = viewModel.formState.value
+        val info = state.driverInfo ?: return
+        val common = mutableMapOf<String, String>()
+        val additional = mutableMapOf<String, String>()
+        for (item in info.common) {
+            common[item.name] = fieldValue(fieldViews[item.name])
+        }
+        for (item in info.additional) {
+            additional[item.name] = fieldValue(fieldViews[item.name])
+        }
+        val name = binding.nameEdit.text?.toString()
+        viewModel.save(EditOpenListStorageViewModel.SaveArgs(name, driver, common, additional))
+    }
+
+    private fun removeStorage() {
+        val storage = args.storage ?: return
+        viewModel.remove(storage)
+        requireActivity().apply {
+            setResult(Activity.RESULT_OK)
+            finish()
+        }
+    }
+
+    @Parcelize
+    class Args(
+        val storage: OpenListStorage? = null,
+        val driver: String? = null
+    ) : ParcelableArgs
+}

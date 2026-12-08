@@ -1,16 +1,19 @@
-# Material Files (redirect-aware fork)
+# Material Files (enhance fork)
 
 [中文版](README_zh-CN.md)
 
 [![Release](https://img.shields.io/github/v/release/xiaoxiaojiaxing/MaterialFiles)](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
-This is a fork of [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles). It keeps the original Material Design file manager and adds redirect-aware network storage support for WebDAV, FTP, SFTP and SMB.
+This is a fork of [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles). It keeps the original Material Design file manager and enhances it with redirect-aware network storage support (WebDAV, FTP, SFTP, SMB) and a built-in OpenList engine that adds dozens of cloud-drive and object-storage backends.
 
 ## About
 
 Material Files is an open source Material Design file manager for Android. It manages local files, root-access files, archives and network storages with a clean, consistent interface.
 
-This fork focuses on one additional capability: when a configured hostname is only a front end that redirects to another address, the app resolves the redirect and connects to the effective host instead of failing. This is especially useful for self-hosted services behind domain front ends or Cloudflare-style redirects.
+This enhance fork adds two major capabilities:
+
+1. **Redirect-aware network storage**: when a configured hostname is only a front end that redirects to another address, the app resolves the redirect and connects to the effective host instead of failing. This is especially useful for self-hosted services behind domain front ends or Cloudflare-style redirects.
+2. **Built-in OpenList storage**: the [OpenList](https://github.com/OpenListTeam/OpenList) core is embedded in the app, so every storage driver OpenList supports (115 Cloud, Aliyun Drive, Baidu Netdisk, OneDrive, Google Drive, S3 and many more) can be added directly from the "Add storage" dialog and browsed like a local directory.
 
 ## Main features
 
@@ -21,6 +24,7 @@ This fork focuses on one additional capability: when a configured hostname is on
 - **Network storages**:
   - WebDAV (`dav` / `davs`) with none, password (Basic/Digest) or access token (Bearer) authentication.
   - FTP / FTPS, SFTP and SMB.
+- **OpenList cloud storages (built-in)**: add any storage driver supported by OpenList — cloud drives (115 Cloud, Aliyun Drive, Baidu Netdisk, 123 Pan, PikPak, Thunder, Quark, UC, Weiyun and more), object storages (S3, Azure Blob, B2, MinIO, Tencent COS, Alibaba OSS, Huawei OBS and more), and remote/local drivers. Each driver provides its own configuration form generated from the driver metadata; files are browsed through the embedded core's local WebDAV endpoint.
 - **Redirect-aware connections**:
   - WebDAV: follows HTTP 301/302/303/307/308 redirects, including HTTPS → HTTP; preserves WebDAV methods, request bodies and query strings; discovers the real WebDAV endpoint when a front end strips the original path prefix; keeps MOVE/COPY `Destination` consistent with the effective host.
   - FTP, SFTP and SMB: probes `https://<host>/` and `http://<host>/`, follows redirects, and uses the resolved host for the protocol connection. Re-checks on every new connection so changed redirect targets are picked up.
@@ -45,6 +49,7 @@ Requirements:
 - NDK 30.0.16248370
 - CMake 3.22.1
 - Android minSdk 23 (Android 6.0+)
+- Go 1.24+ and `gomobile` (only needed to rebuild the embedded OpenList binding `app/libs/openlistlib.aar`; a prebuilt AAR works for normal builds)
 
 Set `sdk.dir` in `local.properties`, then run:
 
@@ -67,6 +72,7 @@ Run unit tests with:
 3. Choose the storage type:
    - **WebDAV**: enter host, port, path, protocol (`dav` or `davs`) and authentication method. For redirecting front ends, keep the hostname and path you normally use in a browser; the app resolves the redirect automatically.
    - **FTP / SFTP / SMB**: enter host, port, path/share, username and credentials. If the hostname redirects, the app connects to the resolved host while keeping the service port you configured.
+   - **OpenList storage**: pick any cloud drive or object-storage driver from the list (searchable), fill in the driver's configuration form (cookies, access keys, bucket settings and so on), set a mount path and save. The storage appears in the navigation drawer and can be browsed like a local directory.
 4. Tap **Connect and add**. Once connected, the storage appears in the navigation drawer and can be browsed like a local directory.
 
 ## Configuration requirements
