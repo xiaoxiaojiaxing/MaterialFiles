@@ -56,7 +56,8 @@ class OpenListStorage(
         @DrawableRes
         get() = R.drawable.computer_icon_white_24dp
 
-    override fun getDefaultName(context: Context): String = "$driver ($mountPath)"
+    override fun getDefaultName(context: Context): String =
+        "${me.zhanghai.android.files.openlist.OpenListI18n.driverName(driver)} ($mountPath)"
 
     override val description: String
         get() = "$driver → /$mountPath"

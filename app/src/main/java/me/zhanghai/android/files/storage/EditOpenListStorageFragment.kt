@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -28,11 +29,13 @@ import me.zhanghai.android.files.R
 import me.zhanghai.android.files.databinding.EditOpenListStorageFragmentBinding
 import me.zhanghai.android.files.openlist.DriverInfo
 import me.zhanghai.android.files.openlist.DriverItem
+import me.zhanghai.android.files.openlist.OpenListI18n
 import me.zhanghai.android.files.util.ActionState
 import me.zhanghai.android.files.util.ParcelableArgs
 import me.zhanghai.android.files.util.args
 import me.zhanghai.android.files.util.fadeToVisibilityUnsafe
 import me.zhanghai.android.files.util.finish
+import me.zhanghai.android.files.util.getColorByAttr
 import me.zhanghai.android.files.util.isFinished
 import me.zhanghai.android.files.util.isReady
 import me.zhanghai.android.files.util.isRunning
@@ -83,12 +86,14 @@ class EditOpenListStorageFragment : Fragment() {
         toolbar.setNavigationIcon(R.drawable.close_icon_white_24dp)
         toolbar.setNavigationOnClickListener { finish() }
 
-        binding.driverEdit.setText(args.driver ?: args.storage?.driver ?: "")
+        binding.driverEdit.setText(
+            OpenListI18n.driverName(args.driver ?: args.storage?.driver ?: "")
+        )
 
         args.storage?.let { storage ->
             binding.nameEdit.setText(storage.customName ?: "")
             if (args.driver == null) {
-                binding.driverEdit.setText(storage.driver)
+                binding.driverEdit.setText(OpenListI18n.driverName(storage.driver))
             }
         }
 
@@ -168,25 +173,17 @@ class EditOpenListStorageFragment : Fragment() {
 
         val items = info.common + info.additional
         for (item in items) {
+            val value = state.common[item.name] ?: state.additional[item.name]
             when (item.type) {
-                "bool" -> buildBoolField(item, state.common[item.name] ?: state.additional[item.name])
-                "select" -> buildSelectField(
-                    item,
-                    state.common[item.name] ?: state.additional[item.name]
-                )
-                "number" -> buildTextField(
-                    item,
-                    state.common[item.name] ?: state.additional[item.name],
-                    InputType.TYPE_CLASS_NUMBER
-                )
+                "bool" -> buildBoolField(item, value)
+                "select" -> buildSelectField(item, value)
+                "number" -> buildTextField(item, value, InputType.TYPE_CLASS_NUMBER)
                 "float" -> buildTextField(
-                    item,
-                    state.common[item.name] ?: state.additional[item.name],
+                    item, value,
                     InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                 )
                 else -> buildTextField(
-                    item,
-                    state.common[item.name] ?: state.additional[item.name],
+                    item, value,
                     if (item.type == "text") {
                         InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     } else {
@@ -197,16 +194,45 @@ class EditOpenListStorageFragment : Fragment() {
         }
     }
 
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    /** Small section label above an input; the outer label keeps the hierarchy clear. */
+    private fun buildLabel(item: DriverItem): TextView =
+        TextView(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+            text = OpenListI18n.fieldLabel(item.name)
+            textSize = 12f
+            setTextColor(context.getColorByAttr(android.R.attr.textColorSecondary))
+        }
+
+    /** Secondary help text below an input. */
+    private fun buildHelp(item: DriverItem): TextView? {
+        if (item.help.isEmpty()) return null
+        return TextView(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(3) }
+            text = OpenListI18n.fieldHelp(item.help)
+            textSize = 11f
+            setTextColor(context.getColorByAttr(android.R.attr.textColorTertiary))
+        }
+    }
+
     private fun buildTextField(item: DriverItem, value: String?, inputType: Int) {
+        binding.fieldsLayout.addView(buildLabel(item))
         val layout = TextInputLayout(requireContext()).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            hint = item.name
-            isHelperTextEnabled = item.help.isNotEmpty()
-            helperText = item.help
-            isErrorEnabled = item.required
+            // Label lives outside the box; no floating hint => no overlap.
+            isHintEnabled = false
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
         }
         val edit = TextInputEditText(layout.context).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -218,56 +244,80 @@ class EditOpenListStorageFragment : Fragment() {
         }
         layout.addView(edit)
         binding.fieldsLayout.addView(layout)
+        buildHelp(item)?.let { binding.fieldsLayout.addView(it) }
         fieldViews[item.name] = edit
     }
 
     private fun buildSelectField(item: DriverItem, value: String?) {
+        binding.fieldsLayout.addView(buildLabel(item))
         val layout = TextInputLayout(requireContext()).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            hint = item.name
-            isHelperTextEnabled = item.help.isNotEmpty()
-            helperText = item.help
+            isHintEnabled = false
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
         }
         val options = item.optionList
+        val labelToValue = options.associateBy { OpenListI18n.optionLabel(item.name, it) }
         val edit = MaterialAutoCompleteTextView(layout.context).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
             setAdapter(
-                ArrayAdapter(context, android.R.layout.simple_list_item_1, options)
+                ArrayAdapter(
+                    context, android.R.layout.simple_list_item_1,
+                    labelToValue.keys.toList()
+                )
             )
-            setText(value?.takeIf { it.isNotEmpty() } ?: item.default, false)
+            val raw = value?.takeIf { it.isNotEmpty() } ?: item.default
+            setText(OpenListI18n.optionLabel(item.name, raw), false)
+            // Remembers label -> raw value so saving keeps the API value.
+            tag = labelToValue
         }
         layout.addView(edit)
         binding.fieldsLayout.addView(layout)
+        buildHelp(item)?.let { binding.fieldsLayout.addView(it) }
         fieldViews[item.name] = edit
     }
 
     private fun buildBoolField(item: DriverItem, value: String?) {
+        binding.fieldsLayout.addView(buildLabel(item))
+        val row = LinearLayout(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(2) }
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
         // SwitchCompat (not MaterialSwitch) to stay compatible with the app
         // theme; textOn/textOff must be non-null to avoid a StaticLayout NPE.
         val switch = androidx.appcompat.widget.SwitchCompat(requireContext()).apply {
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
             )
             textOn = ""
             textOff = ""
-            text = item.name
-            isChecked = (value ?: item.default).equals("true", true) || (value ?: item.default) == "1"
+            isChecked = (value ?: item.default).equals("true", true) ||
+                (value ?: item.default) == "1"
         }
-        binding.fieldsLayout.addView(switch)
+        row.addView(switch)
+        binding.fieldsLayout.addView(row)
+        buildHelp(item)?.let { binding.fieldsLayout.addView(it) }
         fieldViews[item.name] = switch
     }
 
     private fun fieldValue(view: View?): String = when (view) {
         is androidx.appcompat.widget.SwitchCompat -> if (view.isChecked) "true" else "false"
         is TextInputEditText -> view.text?.toString() ?: ""
-        is MaterialAutoCompleteTextView -> view.text?.toString() ?: ""
+        is MaterialAutoCompleteTextView -> {
+            val text = view.text?.toString() ?: ""
+            @Suppress("UNCHECKED_CAST")
+            val labelToValue = view.tag as? Map<String, String>
+            labelToValue?.get(text) ?: text
+        }
         else -> ""
     }
 

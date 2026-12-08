@@ -14,6 +14,7 @@ import me.zhanghai.android.files.coil.initializeCoil
 import me.zhanghai.android.files.filejob.fileJobNotificationTemplate
 import me.zhanghai.android.files.ftpserver.ftpServerServiceNotificationTemplate
 import me.zhanghai.android.files.hiddenapi.HiddenApi
+import me.zhanghai.android.files.openlist.OpenListApi
 import me.zhanghai.android.files.openlist.OpenListRuntime
 import me.zhanghai.android.files.provider.FileSystemProviders
 import me.zhanghai.android.files.settings.Settings
@@ -88,9 +89,14 @@ private fun initializeLiveDataObjects() {
     // storages exist, so browsing them does not pay the first-start cost. The
     // check must happen here on the main thread; only the core startup is
     // dispatched to a background executor.
-    if (Settings.STORAGES.valueCompat.any { it is OpenListStorage }) {
+    val openListStorages = Settings.STORAGES.valueCompat.filterIsInstance<OpenListStorage>()
+    if (openListStorages.isNotEmpty()) {
         AsyncTask.THREAD_POOL_EXECUTOR.execute {
-            runCatching { OpenListRuntime.ensureStarted() }
+            runCatching {
+                OpenListRuntime.ensureStarted()
+                // Reconcile the core's storage table with the app-side list.
+                OpenListApi.syncStorages(openListStorages.mapNotNull { it.settings.takeIf { s -> s.isNotEmpty() } })
+            }
         }
     }
 }

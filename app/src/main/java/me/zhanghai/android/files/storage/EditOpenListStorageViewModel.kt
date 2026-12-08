@@ -120,13 +120,7 @@ class EditOpenListStorageViewModel : ViewModel() {
                 }
 
                 val coreId = withContext(Dispatchers.IO) {
-                    val existingId = body.optInt("id", 0)
-                    if (existingId > 0) {
-                        OpenListApi.updateStorage(body)
-                        existingId
-                    } else {
-                        OpenListApi.createStorage(body)
-                    }
+                    OpenListApi.upsertStorage(body)
                 }
                 body.put("id", coreId)
 

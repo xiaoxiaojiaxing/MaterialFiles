@@ -21,6 +21,7 @@ import me.zhanghai.android.files.R
 import me.zhanghai.android.files.databinding.AddOpenListStorageFragmentBinding
 import me.zhanghai.android.files.databinding.OpenListDriverItemBinding
 import me.zhanghai.android.files.openlist.OpenListApi
+import me.zhanghai.android.files.openlist.OpenListI18n
 import me.zhanghai.android.files.util.createIntent
 import me.zhanghai.android.files.util.putArgs
 import me.zhanghai.android.files.util.showToast
@@ -79,7 +80,10 @@ class AddOpenListStorageFragment : Fragment() {
         filteredDrivers = if (query.isEmpty()) {
             allDrivers
         } else {
-            allDrivers.filter { it.lowercase().contains(query) }
+            allDrivers.filter {
+                it.lowercase().contains(query) ||
+                    OpenListI18n.driverName(it).lowercase().contains(query)
+            }
         }
         binding.recyclerView.adapter?.notifyDataSetChanged()
     }
@@ -96,7 +100,7 @@ class AddOpenListStorageFragment : Fragment() {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val driver = filteredDrivers[position]
-            holder.binding.name.text = driver
+            holder.binding.name.text = OpenListI18n.driverName(driver)
             holder.binding.root.setOnClickListener {
                 startActivitySafe(
                     EditOpenListStorageActivity::class.createIntent()
