@@ -35,6 +35,7 @@ import com.rapid7.client.dcerpc.transport.SMBTransportFactories
 import java8.nio.channels.SeekableByteChannel
 import jcifs.context.SingletonContext
 import me.zhanghai.android.files.provider.common.CloseableIterator
+import me.zhanghai.android.files.provider.common.HostRedirectResolver
 import me.zhanghai.android.files.provider.common.copyTo
 import me.zhanghai.android.files.provider.common.newInputStream
 import me.zhanghai.android.files.provider.common.newOutputStream
@@ -53,9 +54,11 @@ object Client {
     @Volatile
     lateinit var authenticator: Authenticator
 
+    private data class SessionKey(val authority: Authority, val host: String)
+
     private val client = SMBClient()
 
-    private val sessions = mutableMapOf<Authority, Session>()
+    private val sessions = mutableMapOf<SessionKey, Session>()
 
     private val directoryFileInformationCache =
         Collections.synchronizedMap(WeakHashMap<Path, FileInformation>())
@@ -591,8 +594,10 @@ object Client {
 
     @Throws(ClientException::class)
     private fun getSession(authority: Authority): Session {
+        val host = HostRedirectResolver.resolve(authority.host)?.host ?: authority.host
+        val key = SessionKey(authority, host)
         synchronized(sessions) {
-            var session = sessions[authority]
+            var session = sessions[key]
             if (session != null) {
                 val connection = session.connection
                 if (connection.isConnected) {
@@ -600,12 +605,12 @@ object Client {
                 } else {
                     session.closeSafe()
                     connection.closeSafe()
-                    sessions -= authority
+                    sessions -= key
                 }
             }
             val password = authenticator.getPassword(authority)
                 ?: throw ClientException("No password found for $authority")
-            val hostAddress = resolveHostName(authority.host)
+            val hostAddress = resolveHostName(host)
             val connection = try {
                 client.connect(hostAddress, authority.port)
             } catch (e: IOException) {
@@ -624,7 +629,7 @@ object Client {
             //  expected
             //}
             }!!
-            sessions[authority] = session
+            sessions[key] = session
             return session
         }
     }

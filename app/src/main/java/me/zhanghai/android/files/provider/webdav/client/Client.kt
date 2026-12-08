@@ -55,6 +55,7 @@ object Client {
     lateinit var authenticator: Authenticator
 
     private val clients = mutableMapOf<Authority, OkHttpClient>()
+    private val redirectInterceptors = mutableMapOf<Authority, WebDavRedirectInterceptor>()
 
     private val collectionMemberCache = Collections.synchronizedMap(WeakHashMap<Path, Response>())
 
@@ -63,25 +64,73 @@ object Client {
         synchronized(clients) {
             var client = clients[authority]
             if (client == null) {
+                // Credentials must follow the request to the effective host after a redirect.
+                // useRequestHost keeps the original Authentication object (and therefore the
+                // configured username/password) but scopes it to the host actually contacted.
                 val authenticatorInterceptor =
-                    OkHttpAuthenticatorInterceptor(authenticator, authority)
-                client = okHttpClient.newBuilder()
-                    // Turn off follow redirects for PROPFIND.
+                    OkHttpAuthenticatorInterceptor(authenticator, authority, useRequestHost = true)
+                // The cookie jar must be shared between all clients, otherwise session cookies
+                // set before a redirect would be lost.
+                val cookieJar = MemoryCookieJar()
+
+                // Probe client: uses GET/HEAD (with OkHttp's own redirect following, including
+                // HTTPS -> HTTP) to discover the final URL. Some front ends answer 405 to
+                // PROPFIND/HEAD but do redirect normal GET requests.
+                val probeUrlInterceptor = LastRequestUrlInterceptor()
+                val probeClient = okHttpClient.newBuilder()
+                    .followRedirects(true)
+                    .followSslRedirects(true)
+                    .cookieJar(cookieJar)
+                    .addNetworkInterceptor(probeUrlInterceptor)
+                    .addNetworkInterceptor(authenticatorInterceptor)
+                    .authenticator(authenticatorInterceptor)
+                    .build()
+
+                // Fallback client for 3xx responses that the probe didn't see.
+                val followUpClient = okHttpClient.newBuilder()
                     .followRedirects(false)
-                    .cookieJar(MemoryCookieJar())
+                    .cookieJar(cookieJar)
+                    .addNetworkInterceptor(authenticatorInterceptor)
+                    .authenticator(authenticatorInterceptor)
+                    .build()
+                val redirectInterceptor = WebDavRedirectInterceptor().apply {
+                    this.probeClient = probeClient
+                    this.probeUrlInterceptor = probeUrlInterceptor
+                    this.followUpClient = followUpClient
+                }
+                client = okHttpClient.newBuilder()
+                    // Turn off OkHttp's automatic redirects for PROPFIND etc.
+                    .followRedirects(false)
+                    .cookieJar(cookieJar)
+                    .addInterceptor(redirectInterceptor)
                     .addNetworkInterceptor(authenticatorInterceptor)
                     .authenticator(authenticatorInterceptor)
                     .build()
                 clients[authority] = client
+                redirectInterceptors[authority] = redirectInterceptor
             }
             return client
         }
     }
 
+    /**
+     * dav4jvm parses <href> values relative to the URL passed to DavResource. If we pass the
+     * original URL while actually contacting a redirected host, members are classified as
+     * "OTHER" and the directory listing comes back empty. Use the resolved URL instead; the
+     * resulting hrefName() is still resolved back onto the original Path.
+     */
+    @Throws(IOException::class)
+    private fun effectiveUrl(path: Path): HttpUrl {
+        val original = path.url
+        val interceptor = synchronized(clients) { redirectInterceptors[path.authority] }
+            ?: return original
+        return interceptor.resolve(original)
+    }
+
     @Throws(DavException::class)
     fun makeCollection(path: Path) {
         try {
-            DavResource(getClient(path.authority), path.url).mkCol(null) {}
+            DavResource(getClient(path.authority), effectiveUrl(path)).mkCol(null) {}
         } catch (e: IOException) {
             throw e.toDavException()
         }
@@ -101,7 +150,7 @@ object Client {
     @Throws(DavException::class)
     fun delete(path: Path) {
         try {
-            DavResource(getClient(path.authority), path.url).delete {}
+            DavResource(getClient(path.authority), effectiveUrl(path)).delete {}
         } catch (e: IOException) {
             throw e.toDavException()
         }
@@ -115,7 +164,8 @@ object Client {
             throw IOException("Paths aren't on the same authority")
         }
         try {
-            DavResource(getClient(source.authority), source.url).move(target.url, false) {}
+            DavResource(getClient(source.authority), effectiveUrl(source))
+                .move(effectiveUrl(target), false) {}
         } catch (e: IOException) {
             throw e.toDavException()
         }
@@ -128,7 +178,7 @@ object Client {
     @Throws(DavException::class)
     fun get(path: Path): InputStream =
         try {
-            DavResource(getClient(path.authority), path.url).getCompat("*/*", null)
+            DavResource(getClient(path.authority), effectiveUrl(path)).getCompat("*/*", null)
         } catch (e: IOException) {
             throw e.toDavException()
         }
@@ -137,7 +187,7 @@ object Client {
     fun findCollectionMembers(path: Path): List<Path> =
         buildList {
             try {
-                DavCollection(getClient(path.authority), path.url)
+                DavCollection(getClient(path.authority), effectiveUrl(path))
                     .propfind(1, *FILE_PROPERTIES) { response, relation ->
                         if (relation != Response.HrefRelation.MEMBER) {
                             return@propfind
@@ -172,7 +222,7 @@ object Client {
         }
         try {
             return findProperties(
-                DavResource(getClient(path.authority), path.url), *FILE_PROPERTIES
+                DavResource(getClient(path.authority), effectiveUrl(path)), *FILE_PROPERTIES
             )
         } catch (e: IOException) {
             throw e.toDavException()
@@ -200,7 +250,7 @@ object Client {
     fun openByteChannel(path: Path, isAppend: Boolean): SeekableByteChannel {
         try {
             val client = getClient(path.authority)
-            val resource = DavResource(client, path.url)
+            val resource = DavResource(client, effectiveUrl(path))
             val patchSupport = resource.getPatchSupport()
             return NotifyEntryModifiedSeekableByteChannel(
                 FileByteChannel(resource, patchSupport, isAppend), path as Java8Path
@@ -218,7 +268,7 @@ object Client {
         // The following doesn't work on most servers. See also
         // https://github.com/sabre-io/dav/issues/1277
         try {
-            DavResource(getClient(path.authority), path.url).proppatch(
+            DavResource(getClient(path.authority), effectiveUrl(path)).proppatch(
                 mapOf(GetLastModified.NAME to HttpUtils.formatDate(lastModifiedTime)), emptyList()
             ) { response, _ -> response.checkSuccess() }
         } catch (e: IOException) {
@@ -231,7 +281,7 @@ object Client {
     fun put(path: Path): OutputStream =
         try {
             NotifyEntryModifiedOutputStream(
-                DavResource(getClient(path.authority), path.url).putCompat(), path as Java8Path
+                DavResource(getClient(path.authority), effectiveUrl(path)).putCompat(), path as Java8Path
             )
         } catch (e: IOException) {
             throw e.toDavException()
@@ -260,31 +310,37 @@ object Client {
         fun resolve(other: String): Path
     }
 
-    private class OkHttpAuthenticatorInterceptor(
+    internal class OkHttpAuthenticatorInterceptor(
         private val authenticator: Authenticator,
-        private val authority: Authority
+        private val authority: Authority,
+        private val useRequestHost: Boolean = false
     ) : AuthenticatorInterceptor {
-        private var authenticatorInterceptorCache: Pair<Authentication, AuthenticatorInterceptor>? =
-            null
+        private var authenticatorInterceptorCache:
+                Triple<Authentication, Authority, AuthenticatorInterceptor>? = null
 
-        private fun getAuthenticatorInterceptor(): AuthenticatorInterceptor {
+        private fun effectiveAuthority(url: HttpUrl): Authority =
+            if (useRequestHost) Authority.fromHttpUrl(url, authority.username) else authority
+
+        @Synchronized
+        private fun getAuthenticatorInterceptor(url: HttpUrl): AuthenticatorInterceptor {
             val authentication = authenticator.getAuthentication(authority)
                 ?: throw IOException("No authentication found for $authority")
+            val effectiveAuthority = effectiveAuthority(url)
             authenticatorInterceptorCache?.let {
-                (cachedAuthentication, cachedAuthenticatorInterceptor) ->
-                if (cachedAuthentication == authentication) {
+                (cachedAuthentication, cachedAuthority, cachedAuthenticatorInterceptor) ->
+                if (cachedAuthentication == authentication && cachedAuthority == effectiveAuthority) {
                     return cachedAuthenticatorInterceptor
                 }
             }
-            return authentication.createAuthenticatorInterceptor(authority).also {
-                authenticatorInterceptorCache = authentication to it
+            return authentication.createAuthenticatorInterceptor(effectiveAuthority).also {
+                authenticatorInterceptorCache = Triple(authentication, effectiveAuthority, it)
             }
         }
 
         override fun authenticate(route: Route?, response: OkHttpResponse): Request? =
-            getAuthenticatorInterceptor().authenticate(route, response)
+            getAuthenticatorInterceptor(response.request.url).authenticate(route, response)
 
         override fun intercept(chain: Interceptor.Chain): OkHttpResponse =
-            getAuthenticatorInterceptor().intercept(chain)
+            getAuthenticatorInterceptor(chain.request().url).intercept(chain)
     }
 }

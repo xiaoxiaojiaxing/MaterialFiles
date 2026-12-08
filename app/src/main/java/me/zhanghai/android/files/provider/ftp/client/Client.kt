@@ -19,6 +19,7 @@ import java.util.WeakHashMap
 import java8.nio.channels.SeekableByteChannel
 import me.zhanghai.android.files.provider.common.DelegateInputStream
 import me.zhanghai.android.files.provider.common.DelegateOutputStream
+import me.zhanghai.android.files.provider.common.HostRedirectResolver
 import me.zhanghai.android.files.provider.common.LocalWatchService
 import me.zhanghai.android.files.provider.common.NotifyEntryModifiedOutputStream
 import me.zhanghai.android.files.provider.common.NotifyEntryModifiedSeekableByteChannel
@@ -38,14 +39,21 @@ object Client {
     @Volatile
     lateinit var authenticator: Authenticator
 
-    private val clientPool = mutableMapOf<Authority, MutableList<FTPClient>>()
+    private data class ConnectionKey(val authority: Authority, val host: String)
+
+    private val clientPool = mutableMapOf<ConnectionKey, MutableList<FTPClient>>()
+
+    private fun connectionKey(authority: Authority): ConnectionKey {
+        val host = HostRedirectResolver.resolve(authority.host)?.host ?: authority.host
+        return ConnectionKey(authority, host)
+    }
 
     private val directoryFilesCache = Collections.synchronizedMap(WeakHashMap<Path, FTPFile>())
 
     @Throws(IOException::class)
-    private fun acquireClient(authority: Authority): FTPClient {
+    private fun acquireClient(key: ConnectionKey): FTPClient {
         while (true) {
-            val client = acquireClientUnchecked(authority) ?: break
+            val client = acquireClientUnchecked(key) ?: break
             if (!client.isConnected) {
                 client.disconnect()
                 continue
@@ -62,21 +70,22 @@ object Client {
             }
             return client
         }
-        return createClient(authority)
+        return createClient(key)
     }
 
-    private fun acquireClientUnchecked(authority: Authority): FTPClient? =
+    private fun acquireClientUnchecked(key: ConnectionKey): FTPClient? =
         synchronized(clientPool) {
-            val pooledClients = clientPool[authority] ?: return null
+            val pooledClients = clientPool[key] ?: return null
             pooledClients.removeLastOrNull().also {
                 if (pooledClients.isEmpty()) {
-                    clientPool -= authority
+                    clientPool -= key
                 }
             }
         }
 
     @Throws(IOException::class)
-    private fun createClient(authority: Authority): FTPClient {
+    private fun createClient(key: ConnectionKey): FTPClient {
+        val authority = key.authority
         val password = authenticator.getPassword(authority)
             ?: throw IOException("No password found for $authority")
         return authority.protocol.createClient().apply {
@@ -84,7 +93,7 @@ object Client {
             // This has to be set before connect().
             controlEncoding = authority.encoding
             listHiddenFiles = true
-            connect(authority.host, authority.port)
+            connect(key.host, authority.port)
             try {
                 if (!FTPReply.isPositiveCompletion(replyCode)) {
                     throwNegativeReplyCodeException()
@@ -116,7 +125,7 @@ object Client {
         }
     }
 
-    private fun releaseClient(authority: Authority, client: FTPClient) {
+    private fun releaseClient(key: ConnectionKey, client: FTPClient) {
         if (!client.isConnected) {
             client.disconnect()
             return
@@ -127,7 +136,7 @@ object Client {
             return
         }
         synchronized(clientPool) {
-            clientPool.getOrPut(authority) { mutableListOf() } += client
+            clientPool.getOrPut(key) { mutableListOf() } += client
         }
     }
 
@@ -141,11 +150,12 @@ object Client {
     }
 
     private inline fun <R> useClient(authority: Authority, block: (FTPClient) -> R): R {
-        val client = acquireClient(authority)
+        val key = connectionKey(authority)
+        val client = acquireClient(key)
         try {
             return block(client)
         } finally {
-            releaseClient(authority, client)
+            releaseClient(key, client)
         }
     }
 
@@ -221,14 +231,15 @@ object Client {
     @Throws(IOException::class)
     fun retrieveFile(path: Path): InputStream {
         val authority = path.authority
-        val client = acquireClient(authority)
+        val key = connectionKey(authority)
+        val client = acquireClient(key)
         val inputStream = try {
             client.retrieveFileStream(path.remotePath) ?: client.throwNegativeReplyCodeException()
         } catch (t: Throwable) {
-            releaseClient(authority, client)
+            releaseClient(key, client)
             throw t
         }
-        return CompletePendingCommandInputStream(inputStream, authority, client)
+        return CompletePendingCommandInputStream(inputStream, key, client)
     }
 
     @Throws(IOException::class)
@@ -283,13 +294,14 @@ object Client {
     @Throws(IOException::class)
     fun openByteChannel(path: Path, isAppend: Boolean): SeekableByteChannel {
         val authority = path.authority
-        val client = acquireClient(authority)
+        val key = connectionKey(authority)
+        val client = acquireClient(key)
         if (!client.hasFeature(FTPCmd.REST)) {
             throw IOException("Missing feature ${FTPCmd.REST.command}")
         }
         return NotifyEntryModifiedSeekableByteChannel(
             FileByteChannel(
-                client, { releaseClient(authority, client) }, path.remotePath, isAppend
+                client, { releaseClient(key, client) }, path.remotePath, isAppend
             ), path as Java8Path
         )
     }
@@ -308,15 +320,16 @@ object Client {
     @Throws(IOException::class)
     fun storeFile(path: Path): OutputStream {
         val authority = path.authority
-        val client = acquireClient(authority)
+        val key = connectionKey(authority)
+        val client = acquireClient(key)
         val outputStream = try {
             client.storeFileStream(path.remotePath) ?: client.throwNegativeReplyCodeException()
         } catch (t: Throwable) {
-            releaseClient(authority, client)
+            releaseClient(key, client)
             throw t
         }
         return NotifyEntryModifiedOutputStream(
-            CompletePendingCommandOutputStream(outputStream, authority, client), path as Java8Path
+            CompletePendingCommandOutputStream(outputStream, key, client), path as Java8Path
         )
     }
 
@@ -328,7 +341,7 @@ object Client {
 
     private class CompletePendingCommandInputStream(
         inputStream: InputStream,
-        private val authority: Authority,
+        private val key: ConnectionKey,
         private val client: FTPClient
     ) : DelegateInputStream(inputStream) {
         @Throws(IOException::class)
@@ -342,14 +355,14 @@ object Client {
                     client.createNegativeReplyCodeException().printStackTrace()
                 }
             } finally {
-                releaseClient(authority, client)
+                releaseClient(key, client)
             }
         }
     }
 
     private class CompletePendingCommandOutputStream(
         outputStream: OutputStream,
-        private val authority: Authority,
+        private val key: ConnectionKey,
         private val client: FTPClient
     ) : DelegateOutputStream(outputStream) {
         @Throws(IOException::class)
@@ -360,7 +373,7 @@ object Client {
                     client.throwNegativeReplyCodeException()
                 }
             } finally {
-                releaseClient(authority, client)
+                releaseClient(key, client)
             }
         }
     }

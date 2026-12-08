@@ -6,6 +6,7 @@
 package me.zhanghai.android.files.provider.sftp.client
 
 import java8.nio.channels.SeekableByteChannel
+import me.zhanghai.android.files.provider.common.HostRedirectResolver
 import me.zhanghai.android.files.provider.common.LocalWatchService
 import me.zhanghai.android.files.provider.common.NotifyEntryModifiedSeekableByteChannel
 import me.zhanghai.android.files.util.closeSafe
@@ -29,7 +30,9 @@ object Client {
     @Volatile
     lateinit var authenticator: Authenticator
 
-    private val clients = mutableMapOf<Authority, SFTPClient>()
+    private data class ConnectionKey(val authority: Authority, val host: String)
+
+    private val clients = mutableMapOf<ConnectionKey, SFTPClient>()
 
     private val directoryFileAttributesCache =
         Collections.synchronizedMap(WeakHashMap<Path, FileAttributes>())
@@ -225,21 +228,23 @@ object Client {
 
     @Throws(ClientException::class)
     private fun getClient(authority: Authority): SFTPClient {
+        val host = HostRedirectResolver.resolve(authority.host)?.host ?: authority.host
+        val key = ConnectionKey(authority, host)
         synchronized(clients) {
-            var client = clients[authority]
+            var client = clients[key]
             if (client != null) {
                 if (client.sftpEngine.subsystem.isOpen) {
                     return client
                 } else {
                     client.closeSafe()
-                    clients -= authority
+                    clients -= key
                 }
             }
             val authentication = authenticator.getAuthentication(authority)
                 ?: throw ClientException("No authentication found for $authority")
             val sshClient = SSHClient().apply { addHostKeyVerifier(PromiscuousVerifier()) }
             try {
-                sshClient.connect(authority.host, authority.port)
+                sshClient.connect(host, authority.port)
             } catch (e: IOException) {
                 sshClient.closeSafe()
                 throw ClientException(e)
@@ -254,7 +259,7 @@ object Client {
                 throw ClientException(e)
             }
             client = sshClient.newSFTPClient()
-            clients[authority] = client
+            clients[key] = client
             return client
         }
     }
