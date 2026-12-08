@@ -1,80 +1,103 @@
-# Material Files
+# Material Files（支持重定向的分支）
 
-[![Android CI 状态](https://github.com/zhanghai/MaterialFiles/workflows/Android%20CI/badge.svg)](https://github.com/zhanghai/MaterialFiles/actions) [![GitHub 发行版](https://img.shields.io/github/v/release/zhanghai/MaterialFiles)](https://github.com/zhanghai/MaterialFiles/releases) [![许可证](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
+[English](README.md)
 
-一个开源的 Material Design 文件管理器，适用于 Android 5.0+。
+[![Release](https://img.shields.io/github/v/release/xiaoxiaojiaxing/MaterialFiles)](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
-[<img alt="下载应用，请到 Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/zh-cn_badge_web_generic.png" width="240">](https://play.google.com/store/apps/details?id=me.zhanghai.android.files) [<img alt="下载应用，请到 F-Droid" src="https://fdroid.gitlab.io/artwork/badge/get-it-on-zh-cn.png" width="240">](https://f-droid.org/packages/me.zhanghai.android.files) [<img alt="下载应用，请到 GitHub" src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" width="240">](https://github.com/zhanghai/MaterialFiles/releases/latest/download/app-release-universal.apk)
+这是 [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的一个分支。它保留了原有的 Material Design 文件管理器，并为 WebDAV、FTP、SFTP 和 SMB 增加了重定向感知的网络存储支持。
 
-[在 Transifex 上帮助翻译](https://www.transifex.com/zhanghai/MaterialFiles/)（[搜索 Android 和 GNOME 的翻译](https://translations.zhanghai.me/)、[微软语言资源](https://learn.microsoft.com/en-us/globalization/reference/microsoft-language-resources)、[MIME 类型翻译](https://gitlab.freedesktop.org/xdg/shared-mime-info/-/tree/master/po)）
+## 关于
 
-## 预览
+Material Files 是一款开源的 Material Design Android 文件管理器。它以简洁、一致的界面管理本地文件、Root 权限文件、压缩包和网络存储。
 
-<p><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="32%" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="32%" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="32%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="32%" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="32%" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="32%" /></p>
+本分支专注于一项额外能力：当配置的主机名只是转发到另一个地址的前端时，应用会解析重定向并连接到实际生效的主机，而不是直接失败。这对于位于域名前端或 Cloudflare 式重定向之后的自托管服务尤其有用。
 
-## 特性
+## 主要功能
 
-- 开源：轻量、简洁并且安全。
-- Material Design：遵循 Material Design 规范，并且注重细节。
-- 面包屑导航栏：点击导航栏所显示路径中的任一文件夹即可快速访问。
-- Root 支持：使用 root 权限查看和管理文件。
-- 压缩文件支持：查看、提取和创建常见的压缩文件。
-- NAS 支持：查看和管理 FTP、SFTP、SMB 和 WebDAV 服务器上的文件。
-- 主题：可定制的界面颜色，以及可选纯黑的夜间模式。
-- Linux 友好：类似 [Nautilus](https://wiki.gnome.org/action/show/Apps/Files)，支持符号链接、文件权限和 SELinux 上下文。
-- 健壮性：使用 Linux 系统调用实现，而不是另一个 [`ls` 解析器](https://news.ycombinator.com/item?id=7994720)。
-- 实现良好：使用正确的方式打造，包括 [Java NIO2 文件 API](https://docs.oracle.com/javase/8/docs/api/java/nio/file/package-summary.html) 和 [LiveData](https://developer.android.com/topic/libraries/architecture/livedata)。
+- **Material Design 界面**：面包屑导航、可自定义颜色、夜间模式以及可选的纯黑主题。
+- **本地与 Root 文件管理**：浏览、复制、移动、重命名、删除和编辑文件；在可用时支持 Root 权限。
+- **压缩包支持**：查看、提取和创建常见的压缩格式。
+- **Linux 友好**：支持符号链接、文件权限和 SELinux 上下文。
+- **网络存储**：
+  - WebDAV（`dav` / `davs`），支持无验证、密码（Basic/Digest）或访问令牌（Bearer）认证。
+  - FTP / FTPS、SFTP 和 SMB。
+- **重定向感知连接**：
+  - WebDAV：跟随 HTTP 301/302/303/307/308 重定向，包括 HTTPS → HTTP；保留 WebDAV 方法、请求体和查询字符串；当前端剥离原始路径前缀时，自动发现真实的 WebDAV 端点；使 MOVE/COPY 的 `Destination` 与实际生效主机保持一致。
+  - FTP、SFTP 和 SMB：探测 `https://<host>/` 和 `http://<host>/`，跟随重定向，并将解析出的主机用于协议连接。每次新建连接时都会重新检测，以便捕获变更后的重定向目标。
+- **凭据处理**：配置的凭据会复用到实际生效的主机；跨源时会先清除相关请求头，再重新认证。
+- **坚实的技术基础**：Java NIO2 文件 API、LiveData/ViewModel，以及 Linux 系统调用（而非解析 `ls` 输出）。
 
-## 为什么要有 Material Files?
+## 安装
 
-因为喜爱 Material Design，并且是整洁、精致的 Material Design。
+### 稳定安装包
 
-市面上已经有了许多强大的文件管理器，但它们中的大多数并非 Material Design。而即使在算是 Material Design 的应用之中，它们（或多或少）有着各种设计瑕疵（布局、对齐、留白、图标、字体等等）存在于应用的各个角落，让人难受；然而却又不是特别大的问题，以至于可能没人愿意特意改善。所以还是需要自己编写。
+从 [Releases 页面](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) 下载最新 APK 并安装到 Android 设备。在应用商店之外安装时，请为所用的安装器允许安装未知来源应用。
 
-因为想要一个开源的文件管理器。
+上游项目也发布于 [Google Play](https://play.google.com/store/apps/details?id=me.zhanghai.android.files) 和 [F-Droid](https://f-droid.org/packages/me.zhanghai.android.files)。这些构建不包含本分支的重定向改动。
 
-大多数流行并且可靠的文件管理器都是闭源的，并且我有时会使用它们来查看或修改需要 root 权限的文件，但我心里对于授予 root 权限给闭源应用还是有些不安。毕竟 root 权限意味着对设备的完全访问权限，而这台设备每天跟随着我并且存储着我的个人信息；这样的话，闭源应用实际上做了哪些事情就完全仅仅取决于它们的良心了。
+### 从源代码构建
 
-因为想要一个正确实现的文件管理器。
+环境要求：
 
-- 这个应用实现了 [Java NIO2 文件 API](https://docs.oracle.com/javase/8/docs/api/java/nio/file/package-summary.html) 作为后端，而不是发明一个自定义的机制来获取文件信息和进行文件操作。后者经常变得与前端逻辑耦合起来，最终成长为一个包含各种东西的混合物（[示例](https://github.com/TeamAmaze/AmazeFileManager/blob/master/app/src/main/java/com/amaze/filemanager/filesystem/HybridFile.java)）。相反地，一个解耦的后端可以使得代码更加干净（更少问题），并且可以更轻松地加入新文件系统的支持。
+- JDK 21
+- Android SDK Platform 37.2
+- Android SDK Build-Tools 37.0.0
+- NDK 30.0.16248370
+- CMake 3.22.1
+- Android minSdk 23（Android 6.0 及以上）
 
-- 这个应用没有使用 `java.io.File` 或者解析 `ls` 的输出，而是构建了 Linux 系统调用的绑定来正确地访问文件系统。`java.io.File` 是一个陈旧并且缺少许多功能的 API，并且无法正确处理符号链接，因此许多人宁愿解析 `ls` 的输出。然而解析 `ls` 的输出不仅缓慢，而且[不可靠](https://news.ycombinator.com/item?id=7994720)，同时也正是 [Cabinet](https://github.com/aminb/cabinet/blob/master/app/src/main/java/com/afollestad/cabinet/file/root/LsParser.java) 在新版本 Android 上无法正确运行的原因。而通过使用 Linux 系统调用，这个应用可以做到快速流畅，并且能够处理例如 Linux 权限、符号链接以至于 SELinux 上下文等等高级特性。应用也可以正确地处理含有无效 UTF-8 编码的文件名，因为应用中的路径没有简单地使用 Java 的 `String` 存储，而大多数其他文件管理器却并非如此，因此无法正确地进行文件操作。
+在 `local.properties` 中设置 `sdk.dir`，然后运行：
 
-- 这个应用的前端是基于现代的 `ViewModel` 和 `LiveData` 实现的，使得代码结构更加清晰并且支持转屏。应用也可以正确地处理文件操作中的错误、文件冲突和前台/后台状态。
+```bash
+./gradlew assembleDebug
+```
 
-总而言之，这个应用尽力遵守 Android 上的最佳实践并且做正确的事，同时保持源代码干净和可维护。
+APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。
 
-因为事情可以被人做好。
+运行单元测试：
 
-[Nautilus](https://wiki.gnome.org/Apps/Files) 是一个设计美观并且用户友好的 Linux 桌面上的文件管理器，并且同时做到了 Linux 友好。[Phonograph](https://github.com/kabouzeid/Phonograph) 是一个开源的 Material Design 音乐播放其应用（我自己已经使用多年），而它也有着绝佳的 Material Design 设计和实现。
+```bash
+./gradlew testDebugUnitTest
+```
 
-所以，是时候再编写一个 Android 文件管理器了。
+## 使用方法
 
-## 在定制 ROM 中集成
+1. 打开 Material Files，按提示授予存储权限。在 Android 11 及以上，完整的本地文件管理需要"所有文件访问"权限。
+2. 打开导航抽屉，选择 **添加存储**。
+3. 选择存储类型：
+   - **WebDAV**：填写主机、端口、路径、协议（`dav` 或 `davs`）和验证方式。对于会重定向的前端，保留你在浏览器中常用的主机名和路径即可，应用会自动解析重定向。
+   - **FTP / SFTP / SMB**：填写主机、端口、路径/共享名、用户名和凭据。若主机名存在重定向，应用会连接到解析出的主机，同时保留你配置的服务端口。
+4. 点击 **连接并添加**。连接成功后，存储会出现在导航抽屉中，可以像本地目录一样浏览。
 
-如果您决定在您的定制 ROM 中集成这个应用，十分感谢！但是鉴于我曾收到过多起由不适当的集成导致的用户反馈，请允许我为了更好的用户体验提供一些关于正确集成这个应用的建议：
+## 配置要求
 
-- 请不要使用这个应用替换 AOSP 的 [DocumentsUI](https://android.googlesource.com/platform/packages/apps/DocumentsUI/) 应用。这个应用没有被设计成 DocumentsUI 的替代品并且缺少许多 DocumentsUI 中的功能——实际上，这个应用需要 DocumentsUI 来授予外置 SD 卡的访问权限。
+- **Android 版本**：6.0（API 23）或更高。
+- **网络访问**：设备必须能够同时访问配置的主机和重定向目标。
+- **明文流量**：WebDAV 重定向到纯 HTTP 属于有意支持的行为。应用清单允许明文流量；请仅对可信服务器使用。
+- **WebDAV 认证**：
+  - 无：不发送凭据。
+  - 密码：Basic 或 Digest，取决于服务器的质询方式。
+  - 访问令牌：以 `Authorization: Bearer <token>` 的形式发送到实际生效的主机。
+- **FTP/SFTP/SMB 的重定向行为**：仅将主机替换为重定向结果；端口保持为你配置的服务端口，因为 HTTP 重定向中的端口属于 HTTP 前端。
+- **权限**：网络存储不需要"所有文件访问"权限，但新版 Android 上的本地文件管理需要。
 
-- 请确保这个应用可以被卸载或至少禁用。某些用户可能出于各种原因不想要这个应用，并且会在发现无法移除这个应用时十分恼火。
+## 已知限制
 
-- 请避免和这个应用的 Play/F-Droid 版本冲突。应用商店无法更新使用了不同证书进行签名的应用，所以您可以预置一个由我（或 F-Droid）签名的 APK 以使用户能够在 Play 或 F-Droid 上更新这个应用；或者如果您需要使用其他的证书进行签名（并进行其他更改），请复刻本项目并重命名它的软件包名。
+- FTP、SFTP 和 SMB 没有原生的 HTTP 式重定向。它们的重定向支持依赖同一主机名上的 HTTP(S) 前端。
+- 认证凭据会被发送到重定向目标主机。请只配置你信任的存储。
+- 本分支未实现 SMB DFS 引用。
+
+## 贡献
+
+欢迎贡献代码。
+
+1. Fork 本仓库，并从 `master` 创建主题分支。
+2. 做出聚焦的修改，并在可行时添加或更新单元测试。
+3. 提交前运行 `./gradlew testDebugUnitTest assembleDebug`。
+4. 发起 Pull Request，说明问题、修复方式以及你是如何验证的。
+
+报告问题时，请提供存储类型、Android 版本、应用版本、配置参数（不含密钥）以及确切的错误信息。翻译改进欢迎通过上游 Transifex 项目进行，并应尽可能提交给上游。
 
 ## 许可证
 
-    Copyright (C) 2018 Hai Zhang
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+本项目采用 [GNU General Public License v3.0 或更高版本](LICENSE) 许可。上游版权归 Hai Zhang 及贡献者所有。
