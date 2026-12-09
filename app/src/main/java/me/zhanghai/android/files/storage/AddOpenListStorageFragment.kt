@@ -49,7 +49,7 @@ class AddOpenListStorageFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.toolbar.setTitle(R.string.storage_add_storage_open_list)
-        binding.toolbar.setNavigationIcon(R.drawable.close_icon_white_24dp)
+        binding.toolbar.setNavigationIcon(R.drawable.close_icon_control_normal_24dp)
         binding.toolbar.setNavigationOnClickListener { requireActivity().finish() }
 
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())

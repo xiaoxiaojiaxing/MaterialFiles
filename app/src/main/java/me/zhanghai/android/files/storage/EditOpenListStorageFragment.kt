@@ -30,6 +30,7 @@ import me.zhanghai.android.files.databinding.EditOpenListStorageFragmentBinding
 import me.zhanghai.android.files.openlist.DriverInfo
 import me.zhanghai.android.files.openlist.DriverItem
 import me.zhanghai.android.files.openlist.OpenListI18n
+import me.zhanghai.android.files.openlist.openDriverGuide
 import me.zhanghai.android.files.util.ActionState
 import me.zhanghai.android.files.util.ParcelableArgs
 import me.zhanghai.android.files.util.args
@@ -83,8 +84,25 @@ class EditOpenListStorageFragment : Fragment() {
             if (args.storage != null) R.string.open_list_edit_storage
             else R.string.open_list_add_storage
         )
-        toolbar.setNavigationIcon(R.drawable.close_icon_white_24dp)
+        toolbar.setNavigationIcon(R.drawable.close_icon_control_normal_24dp)
         toolbar.setNavigationOnClickListener { finish() }
+        toolbar.inflateMenu(R.menu.open_list_storage)
+        toolbar.menu.findItem(R.id.action_guide)?.icon?.setTint(
+            requireContext().getColorByAttr(android.R.attr.textColorSecondary)
+        )
+        toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_guide) {
+                val driver = args.driver ?: args.storage?.driver
+                if (!driver.isNullOrEmpty()) {
+                    openDriverGuide(
+                        requireActivity(), driver, OpenListI18n.driverName(driver)
+                    )
+                }
+                true
+            } else {
+                false
+            }
+        }
 
         binding.driverEdit.setText(
             OpenListI18n.driverName(args.driver ?: args.storage?.driver ?: "")
@@ -136,7 +154,9 @@ class EditOpenListStorageFragment : Fragment() {
         }
     }
 
-    private fun onSaveStateChanged(state: ActionState<EditOpenListStorageViewModel.SaveArgs, OpenListStorage>) {
+    private fun onSaveStateChanged(
+        state: ActionState<EditOpenListStorageViewModel.SaveArgs, EditOpenListStorageViewModel.SavedResult>
+    ) {
         when (state) {
             is ActionState.Ready -> Unit
             is ActionState.Running -> {
@@ -146,9 +166,26 @@ class EditOpenListStorageFragment : Fragment() {
             is ActionState.Success -> {
                 binding.progress.fadeToVisibilityUnsafe(false)
                 binding.saveButton.isEnabled = true
-                requireActivity().apply {
-                    setResult(Activity.RESULT_OK)
-                    finish()
+                val result = state.result
+                if (result.additionChanged || result.status.isNotEmpty() && result.status != "work") {
+                    // The driver generated or updated fields (e.g. verification_id
+                    // after sending an SMS code, access_token after login): refresh
+                    // the form in place and stay open so the multi-step flow can
+                    // continue, like the upstream OpenList UI does.
+                    refreshFieldValues()
+                    val message = if (result.status.isNotEmpty() && result.status != "work") {
+                        getString(R.string.open_list_saved_status, result.status)
+                    } else {
+                        getString(R.string.open_list_saved_updated)
+                    }
+                    showToast(message)
+                    viewModel.finishSave()
+                    requireActivity().setResult(Activity.RESULT_OK)
+                } else {
+                    requireActivity().apply {
+                        setResult(Activity.RESULT_OK)
+                        finish()
+                    }
                 }
             }
             is ActionState.Error -> {
@@ -158,6 +195,28 @@ class EditOpenListStorageFragment : Fragment() {
                     getString(R.string.open_list_save_failed, state.throwable.message)
                 )
                 viewModel.finishSave()
+            }
+        }
+    }
+
+    /** Pushes the current form state (incl. driver-generated values) into the widgets. */
+    private fun refreshFieldValues() {
+        val state = viewModel.formState.value
+        val info = state.driverInfo ?: return
+        for (item in info.common + info.additional) {
+            val view = fieldViews[item.name] ?: continue
+            val value = state.common[item.name] ?: state.additional[item.name] ?: continue
+            when (view) {
+                is androidx.appcompat.widget.SwitchCompat ->
+                    view.isChecked = value.equals("true", true) || value == "1"
+                is TextInputEditText -> view.setText(value)
+                is MaterialAutoCompleteTextView -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val labelToValue = view.tag as? Map<String, String>
+                    val label = labelToValue?.entries?.firstOrNull { it.value == value }?.key
+                        ?: value
+                    view.setText(label, false)
+                }
             }
         }
     }
@@ -197,14 +256,30 @@ class EditOpenListStorageFragment : Fragment() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
-    /** Small section label above an input; the outer label keeps the hierarchy clear. */
+    /** Small section label above an input; required fields get a red asterisk. */
     private fun buildLabel(item: DriverItem): TextView =
         TextView(requireContext()).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(12) }
-            text = OpenListI18n.fieldLabel(item.name)
+            val label = OpenListI18n.fieldLabel(item.name)
+            text = if (item.required) {
+                val asterisk = " *"
+                android.text.SpannableString(label + asterisk).apply {
+                    setSpan(
+                        android.text.style.ForegroundColorSpan(
+                            androidx.core.content.ContextCompat.getColor(
+                                context, android.R.color.holo_red_light
+                            )
+                        ),
+                        label.length, label.length + asterisk.length,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+            } else {
+                label
+            }
             textSize = 12f
             setTextColor(context.getColorByAttr(android.R.attr.textColorSecondary))
         }

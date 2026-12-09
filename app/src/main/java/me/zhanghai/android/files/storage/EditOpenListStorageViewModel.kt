@@ -42,7 +42,7 @@ class EditOpenListStorageViewModel : ViewModel() {
     val loadState = _loadState.asStateFlow()
 
     private val _saveState =
-        MutableStateFlow<ActionState<SaveArgs, OpenListStorage>>(ActionState.Ready())
+        MutableStateFlow<ActionState<SaveArgs, SavedResult>>(ActionState.Ready())
     val saveState = _saveState.asStateFlow()
 
     data class SaveArgs(
@@ -50,6 +50,17 @@ class EditOpenListStorageViewModel : ViewModel() {
         val driver: String,
         val common: Map<String, String>,
         val additional: Map<String, String>
+    )
+
+    /** Outcome of a save, including driver-generated fields (if any). */
+    data class SavedResult(
+        val storage: OpenListStorage,
+        /** The record as saved by the core, after the driver's Init ran. */
+        val record: JSONObject,
+        /** True when the driver changed the addition (auto-generated fields). */
+        val additionChanged: Boolean,
+        /** The core status ("work" or an error message). */
+        val status: String
     )
 
     fun load(driver: String, existing: OpenListStorage?) {
@@ -119,9 +130,13 @@ class EditOpenListStorageViewModel : ViewModel() {
                     throw IllegalArgumentException("mount_path is required")
                 }
 
-                val coreId = withContext(Dispatchers.IO) {
+                val submittedAddition = addition.toString()
+                val record = withContext(Dispatchers.IO) {
                     OpenListApi.upsertStorage(body)
                 }
+
+                val savedAddition = record.optString("addition", submittedAddition)
+                val coreId = record.optInt("id", 0)
                 body.put("id", coreId)
 
                 val storage = OpenListStorage(
@@ -129,12 +144,22 @@ class EditOpenListStorageViewModel : ViewModel() {
                     args.customName?.takeIf { it.isNotEmpty() },
                     args.driver,
                     mountPath,
-                    addition.toString(),
-                    body.toString(),
-                    false
+                    savedAddition,
+                    record.toString(),
+                    record.optBoolean("disabled", false)
                 )
                 Storages.addOrReplace(storage)
-                _saveState.value = ActionState.Success(args, storage)
+                // Refresh the form state with the driver-generated values.
+                applySavedRecord(record)
+                _saveState.value = ActionState.Success(
+                    args,
+                    SavedResult(
+                        storage,
+                        record,
+                        savedAddition != submittedAddition,
+                        record.optString("status", "")
+                    )
+                )
             } catch (e: Exception) {
                 _saveState.value = ActionState.Error(args, e)
             }
@@ -146,6 +171,34 @@ class EditOpenListStorageViewModel : ViewModel() {
         if (_saveState.value.isFinished) {
             _saveState.value = ActionState.Ready()
         }
+    }
+
+    /**
+     * Updates the form state from the record returned by the core, so that
+     * driver-generated fields (verification_id, access_token, ...) show up.
+     */
+    fun applySavedRecord(record: JSONObject) {
+        val state = _formState.value
+        val info = state.driverInfo ?: return
+        val common = mutableMapOf<String, String>()
+        for (item in info.common) {
+            val value = record.opt(item.name)?.toString() ?: item.default
+            common[item.name] = value
+        }
+        val savedAddition = runCatching { JSONObject(record.optString("addition", "{}")) }
+            .getOrNull() ?: JSONObject()
+        val rawAdditional = mutableMapOf<String, String>()
+        val keys = savedAddition.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            rawAdditional[key] = savedAddition.opt(key)?.toString() ?: ""
+        }
+        val additional = mutableMapOf<String, String>()
+        for (item in info.additional) {
+            additional[item.name] = rawAdditional[item.name]?.takeIf { it.isNotEmpty() }
+                ?: item.default
+        }
+        _formState.value = FormState(info, common, additional, rawAdditional, record)
     }
 
     /** Removes the storage from the embedded core and from the storage list. */

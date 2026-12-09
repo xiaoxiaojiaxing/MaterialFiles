@@ -417,6 +417,10 @@
     <string name="open_list_search_driver">搜索驱动</string>
     <string name="open_list_driver_load_failed">加载驱动失败：%1$s</string>
     <string name="open_list_save_failed">保存失败：%1$s</string>
+    <string name="open_list_saved_updated">已保存，字段已自动更新</string>
+    <string name="open_list_saved_status">已保存，状态：%1$s</string>
+    <string name="open_list_guide">添加教程</string>
+    <string name="open_list_guide_title">添加教程：%1$s</string>
     <string name="open_list_driver_missing">缺少驱动类型</string>
     <string name="storage_edit_device_storage_title">编辑设备存储空间</string>
     <string name="storage_edit_device_storage_name">名称</string>

@@ -37,11 +37,12 @@ object OpenListApi {
     /**
      * Creates or updates one storage record in the embedded core. [body] is the
      * OpenList storage JSON (mount_path, driver, addition, ...). Returns the
-     * core record id.
+     * storage record as JSON AFTER the driver's init ran, so fields the driver
+     * generated on save (verification_id, access_token, ...) are included.
      */
-    fun upsertStorage(body: JSONObject): Int {
+    fun upsertStorage(body: JSONObject): JSONObject {
         OpenListRuntime.ensureStarted()
-        return Openlistlib.upsertStorage(body.toString()).toInt()
+        return JSONObject(Openlistlib.upsertStorage(body.toString()))
     }
 
     fun deleteStorage(id: Int) {
