@@ -555,6 +555,7 @@
     <string name="open_list_saved_status">Saved. Status: %1$s</string>
     <string name="open_list_guide">Setup guide</string>
     <string name="open_list_guide_title">Setup guide: %1$s</string>
+    <string name="open_list_mount_path_error_empty">Enter a mount path</string>
     <string name="open_list_driver_missing">Driver is missing</string>
     <string name="storage_edit_device_storage_title">Edit device storage</string>
     <string name="storage_edit_device_storage_name">Name</string>

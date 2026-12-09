@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  ~ Copyright (c) 2026 Material Files (enhance fork) contributors
+  ~ All Rights Reserved.
+  ~
+  ~ Template for a dynamic OpenList form select field, matching the dropdown
+  ~ style of edit_webdav_server_fragment.xml (protocol / authentication type).
+  -->
+
+<com.google.android.material.textfield.TextInputLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:expandedHintEnabled="false"
+    style="?textInputOutlinedExposedDropdownMenuStyle">
+
+    <AutoCompleteTextView
+        android:id="@+id/editText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="none" />
+</com.google.android.material.textfield.TextInputLayout>

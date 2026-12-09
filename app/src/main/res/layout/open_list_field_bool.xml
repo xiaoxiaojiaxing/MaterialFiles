@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  ~ Copyright (c) 2026 Material Files (enhance fork) contributors
+  ~ All Rights Reserved.
+  ~
+  ~ Template for a dynamic OpenList form boolean field. Uses SwitchMaterial,
+  ~ the same switch widget as switch_preference_compat_widget.xml.
+  -->
+
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchWidget"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@null" />
+</LinearLayout>

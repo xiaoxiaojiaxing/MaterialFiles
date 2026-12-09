@@ -9,7 +9,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_guide"
-        android:icon="@drawable/information_icon_white_24dp"
+        android:icon="@drawable/information_icon_control_normal_24dp"
         android:title="@string/open_list_guide"
         app:showAsAction="always" />
 </menu>

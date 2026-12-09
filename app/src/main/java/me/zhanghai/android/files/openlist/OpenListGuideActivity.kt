@@ -37,10 +37,11 @@ class OpenListGuideActivity : AppActivity() {
         binding = OpenListGuideActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.toolbar.title = getString(R.string.open_list_guide_title, args.title)
-        binding.toolbar.setNavigationIcon(R.drawable.close_icon_control_normal_24dp)
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        setSupportActionBar(binding.toolbar)
+        supportActionBar!!.setDisplayHomeAsUpEnabled(true)
+        title = getString(R.string.open_list_guide_title, args.title)
 
+        binding.webView.contentDescription = getString(R.string.open_list_guide_title, args.title)
         binding.webView.settings.javaScriptEnabled = true
         binding.webView.settings.domStorageEnabled = true
         binding.webView.webViewClient = object : WebViewClient() {

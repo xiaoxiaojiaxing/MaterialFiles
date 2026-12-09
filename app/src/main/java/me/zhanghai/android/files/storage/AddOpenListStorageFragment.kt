@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -22,8 +23,9 @@ import me.zhanghai.android.files.databinding.AddOpenListStorageFragmentBinding
 import me.zhanghai.android.files.databinding.OpenListDriverItemBinding
 import me.zhanghai.android.files.openlist.OpenListApi
 import me.zhanghai.android.files.openlist.OpenListI18n
-import me.zhanghai.android.files.util.createIntent
-import me.zhanghai.android.files.util.putArgs
+import me.zhanghai.android.files.util.fadeToVisibilityUnsafe
+import me.zhanghai.android.files.util.finish
+import me.zhanghai.android.files.util.launchSafe
 import me.zhanghai.android.files.util.showToast
 
 /**
@@ -31,6 +33,10 @@ import me.zhanghai.android.files.util.showToast
  * OpenList-backed storage can be added from the "Add storage" flow.
  */
 class AddOpenListStorageFragment : Fragment() {
+    private val addStorageLauncher = registerForActivityResult(
+        EditOpenListStorageActivity.Contract(), this::onAddStorageResult
+    )
+
     private lateinit var binding: AddOpenListStorageFragmentBinding
 
     private var allDrivers: List<String> = emptyList()
@@ -48,9 +54,12 @@ class AddOpenListStorageFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.toolbar.setTitle(R.string.storage_add_storage_open_list)
-        binding.toolbar.setNavigationIcon(R.drawable.close_icon_control_normal_24dp)
-        binding.toolbar.setNavigationOnClickListener { requireActivity().finish() }
+        val activity = requireActivity() as AppCompatActivity
+        activity.lifecycleScope.launchWhenCreated {
+            activity.setSupportActionBar(binding.toolbar)
+            activity.supportActionBar!!.setDisplayHomeAsUpEnabled(true)
+            activity.setTitle(R.string.storage_add_storage_open_list)
+        }
 
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerView.adapter = DriverAdapter()
@@ -61,7 +70,7 @@ class AddOpenListStorageFragment : Fragment() {
     }
 
     private fun loadDrivers() {
-        binding.progress.visibility = View.VISIBLE
+        binding.progress.fadeToVisibilityUnsafe(true)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val names = withContext(Dispatchers.IO) { OpenListApi.driverNames() }
@@ -70,7 +79,7 @@ class AddOpenListStorageFragment : Fragment() {
             } catch (e: Exception) {
                 showToast(getString(R.string.open_list_driver_load_failed, e.message))
             } finally {
-                binding.progress.visibility = View.GONE
+                binding.progress.fadeToVisibilityUnsafe(false)
             }
         }
     }
@@ -88,6 +97,18 @@ class AddOpenListStorageFragment : Fragment() {
         binding.recyclerView.adapter?.notifyDataSetChanged()
     }
 
+    private fun addStorage(driver: String) {
+        addStorageLauncher.launchSafe(
+            EditOpenListStorageFragment.Args(driver = driver), this
+        )
+    }
+
+    private fun onAddStorageResult(result: Boolean) {
+        if (result) {
+            finish()
+        }
+    }
+
     private inner class DriverAdapter : RecyclerView.Adapter<DriverAdapter.ViewHolder>() {
         override fun getItemCount(): Int = filteredDrivers.size
 
@@ -101,21 +122,10 @@ class AddOpenListStorageFragment : Fragment() {
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val driver = filteredDrivers[position]
             holder.binding.name.text = OpenListI18n.driverName(driver)
-            holder.binding.root.setOnClickListener {
-                startActivitySafe(
-                    EditOpenListStorageActivity::class.createIntent()
-                        .putArgs(EditOpenListStorageFragment.Args(driver = driver))
-                )
-                requireActivity().finish()
-            }
+            holder.binding.root.setOnClickListener { addStorage(driver) }
         }
 
         inner class ViewHolder(val binding: OpenListDriverItemBinding) :
             RecyclerView.ViewHolder(binding.root)
-    }
-
-    private fun startActivitySafe(intent: android.content.Intent) {
-        runCatching { startActivity(intent) }
-            .onFailure { showToast(it.message ?: "error") }
     }
 }
