@@ -55,3 +55,13 @@
 
 # SMBJ-RPC
 -dontwarn java.rmi.UnmarshalException
+
+# gomobile binding (embedded OpenList core): JNI registers these classes by
+# name, so they must never be renamed or stripped.
+-keep class openlistlib.** { *; }
+-keep class golang.** { *; }
+
+# Our storage models are persisted/restored via Parcelable and settings
+# serialization; keep names to avoid breaking saved storages.
+-keep class me.zhanghai.android.files.storage.** { *; }
+-keep class me.zhanghai.android.files.openlist.** { *; }
