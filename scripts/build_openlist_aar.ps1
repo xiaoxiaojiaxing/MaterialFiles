@@ -22,7 +22,7 @@ Write-Output "tidy_exit=$LASTEXITCODE"
 Select-String -Path go.mod -Pattern "golang.org/x/mobile" | Select-Object -First 3
 Write-Output "=== gomobile bind (all ABIs) ==="
 Set-Location "$root\openlist-core-src\openlistlib"
-gomobile bind -androidapi 23 -o "$root\openlistlib.aar" . 2>&1 | Select-Object -Last 15
+gomobile bind -androidapi 23 -target="android/arm,android/arm64" -ldflags="-s -w" -o "$root\openlistlib.aar" . 2>&1 | Select-Object -Last 15
 Write-Output "bind_exit=$LASTEXITCODE"
 if (Test-Path "$root\openlistlib.aar") {
     Write-Output ("aar_size_MB=" + [math]::Round((Get-Item "$root\openlistlib.aar").Length / 1MB, 1))
