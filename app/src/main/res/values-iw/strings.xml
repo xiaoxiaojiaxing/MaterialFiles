@@ -9,7 +9,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="MissingQuantity">
 
-    <string name="app_name">质感文件（改）</string>
+    <string name="app_name">质感文件增强版</string>
 
     <string name="close">סגירה</string>
     <string name="copy">העתקה</string>

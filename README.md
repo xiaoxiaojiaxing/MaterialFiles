@@ -1,10 +1,10 @@
-# Material Files (enhance fork)
+# 质感文件增强版 (Material Files Enhanced)
 
 [中文版](README_zh-CN.md)
 
 [![Release](https://img.shields.io/github/v/release/xiaoxiaojiaxing/MaterialFiles)](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
-This is a fork of [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles). It keeps the original Material Design file manager and enhances it with redirect-aware network storage support (WebDAV, FTP, SFTP, SMB) and a built-in OpenList engine that adds dozens of cloud-drive and object-storage backends.
+**质感文件增强版** (Material Files Enhanced) is a fork of [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles). It keeps the original Material Design file manager and enhances it with redirect-aware network storage support (WebDAV, FTP, SFTP, SMB), a built-in OpenList engine with dozens of cloud-drive and object-storage backends, a fully localized Chinese UI, and online setup guides fetched from the official OpenList documentation.
 
 ## About
 
@@ -24,7 +24,7 @@ This enhance fork adds two major capabilities:
 - **Network storages**:
   - WebDAV (`dav` / `davs`) with none, password (Basic/Digest) or access token (Bearer) authentication.
   - FTP / FTPS, SFTP and SMB.
-- **OpenList cloud storages (built-in)**: add any storage driver supported by OpenList — cloud drives (115 Cloud, Aliyun Drive, Baidu Netdisk, 123 Pan, PikPak, Thunder, Quark, UC, Weiyun and more), object storages (S3, Azure Blob, B2, MinIO, Tencent COS, Alibaba OSS, Huawei OBS and more), and remote/local drivers. Each driver provides its own configuration form generated from the driver metadata; files are browsed through the embedded core's local WebDAV endpoint.
+- **OpenList cloud storages (built-in)**: add any storage driver supported by OpenList — cloud drives (115 Cloud, Aliyun Drive, Baidu Netdisk, 123 Pan, PikPak, Thunder, Quark, UC, Weiyun and more), object storages (S3, Azure Blob, B2, MinIO, Tencent COS, Alibaba OSS, Huawei OBS and more), and remote/local drivers. Each driver provides its own configuration form generated from the driver metadata (required fields marked, multi-step login flows with auto-filled tokens/verification IDs, and an online setup guide per driver); files are browsed through the embedded core's local WebDAV endpoint.
 - **Redirect-aware connections**:
   - WebDAV: follows HTTP 301/302/303/307/308 redirects, including HTTPS → HTTP; preserves WebDAV methods, request bodies and query strings; discovers the real WebDAV endpoint when a front end strips the original path prefix; keeps MOVE/COPY `Destination` consistent with the effective host.
   - FTP, SFTP and SMB: probes `https://<host>/` and `http://<host>/`, follows redirects, and uses the resolved host for the protocol connection. Re-checks on every new connection so changed redirect targets are picked up.
@@ -35,7 +35,7 @@ This enhance fork adds two major capabilities:
 
 ### Stable package
 
-Download the latest APK from the [Releases page](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) and install it on an Android device. When installing outside a store, allow installation from unknown sources for the installer you use.
+Download the latest APK (`MaterialFiles-v*-arm64-x86_64.apk`, arm64 + x86_64) from the [Releases page](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) and install it on an Android device. When installing outside a store, allow installation from unknown sources for the installer you use.
 
 The upstream project is also available on [Google Play](https://play.google.com/store/apps/details?id=me.zhanghai.android.files) and [F-Droid](https://f-droid.org/packages/me.zhanghai.android.files). Those builds do not contain this fork's redirect changes.
 

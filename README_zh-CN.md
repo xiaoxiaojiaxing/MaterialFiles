@@ -1,10 +1,10 @@
-# Material Files（增强分支）
+# 质感文件增强版
 
 [English](README.md)
 
 [![Release](https://img.shields.io/github/v/release/xiaoxiaojiaxing/MaterialFiles)](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
-这是 [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的一个分支。它保留了原有的 Material Design 文件管理器，并在其基础上增强了重定向感知的网络存储支持（WebDAV、FTP、SFTP、SMB），以及内置的 OpenList 引擎——让数十种网盘与对象存储后端可以直接接入。
+**质感文件增强版** 是 [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的一个分支。它保留了原有的 Material Design 文件管理器，并在其基础上增强了重定向感知的网络存储支持（WebDAV、FTP、SFTP、SMB）、内置 OpenList 引擎（数十种网盘与对象存储后端直接接入）、全中文界面，以及从 OpenList 官方文档在线获取的添加教程。
 
 ## 关于
 
@@ -24,7 +24,7 @@ Material Files 是一款开源的 Material Design Android 文件管理器。它�
 - **网络存储**：
   - WebDAV（`dav` / `davs`），支持无验证、密码（Basic/Digest）或访问令牌（Bearer）认证。
   - FTP / FTPS、SFTP 和 SMB。
-- **OpenList 云存储（内置）**：可添加 OpenList 支持的任意存储驱动——网盘（115 云、阿里云盘、百度网盘、123 盘、PikPak、迅雷、夸克、UC、微云等）、对象存储（S3、Azure Blob、B2、MinIO、腾讯云 COS、阿里云 OSS、华为云 OBS 等）以及远程/本地驱动。每个驱动提供由驱动元数据生成的专属配置表单；文件通过内嵌核心的本地 WebDAV 端点浏览。
+- **OpenList 云存储（内置）**：可添加 OpenList 支持的任意存储驱动——网盘（115 云、阿里云盘、百度网盘、123 盘、PikPak、迅雷、夸克、UC、微云等）、对象存储（S3、Azure Blob、B2、MinIO、腾讯云 COS、阿里云 OSS、华为云 OBS 等）以及远程/本地驱动。每个驱动提供由驱动元数据生成的专属配置表单（必填项红星标记、多步登录时自动生成并回填令牌/验证 ID、可在线查看对应驱动的官方添加教程）；文件通过内嵌核心的本地 WebDAV 端点浏览。
 - **重定向感知连接**：
   - WebDAV：跟随 HTTP 301/302/303/307/308 重定向，包括 HTTPS → HTTP；保留 WebDAV 方法、请求体和查询字符串；当前端剥离原始路径前缀时，自动发现真实的 WebDAV 端点；使 MOVE/COPY 的 `Destination` 与实际生效主机保持一致。
   - FTP、SFTP 和 SMB：探测 `https://<host>/` 和 `http://<host>/`，跟随重定向，并将解析出的主机用于协议连接。每次新建连接时都会重新检测，以便捕获变更后的重定向目标。
@@ -35,7 +35,7 @@ Material Files 是一款开源的 Material Design Android 文件管理器。它�
 
 ### 稳定安装包
 
-从 [Releases 页面](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) 下载最新 APK 并安装到 Android 设备。在应用商店之外安装时，请为所用的安装器允许安装未知来源应用。
+从 [Releases 页面](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) 下载最新 APK（`MaterialFiles-v*-arm64-x86_64.apk`，arm64 + x86_64）并安装到 Android 设备。在应用商店之外安装时，请为所用的安装器允许安装未知来源应用。
 
 上游项目也发布于 [Google Play](https://play.google.com/store/apps/details?id=me.zhanghai.android.files) 和 [F-Droid](https://f-droid.org/packages/me.zhanghai.android.files)。这些构建不包含本分支的重定向改动。
 
