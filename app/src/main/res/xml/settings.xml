@@ -107,5 +107,9 @@
             android:key="@string/pref_key_read_remote_files_for_thumbnail"
             android:title="@string/settings_read_remote_files_for_thumbnail_title"
             android:defaultValue="@bool/pref_default_value_read_remote_files_for_thumbnail" />
+
+        <me.zhanghai.android.files.settings.PluginsPreference
+            android:title="@string/settings_plugins_title"
+            android:summary="@string/settings_plugins_summary" />
     </PreferenceCategory>
 </PreferenceScreen>

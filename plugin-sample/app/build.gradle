@@ -1,0 +1,31 @@
+/*
+ * Sample plugin app module. Demonstrates the plugin contract end to end:
+ * a Service implementing IPluginService + a viewer Activity.
+ * Kotlin is built into AGP 9 (no kotlin-android plugin needed).
+ */
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.example.mfpluginsample'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.example.mfpluginsample'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    buildFeatures {
+        aidl true
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+}

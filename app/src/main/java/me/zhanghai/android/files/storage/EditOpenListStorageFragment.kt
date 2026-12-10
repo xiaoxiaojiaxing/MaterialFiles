@@ -43,7 +43,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
@@ -67,9 +66,7 @@ import me.zhanghai.android.files.util.fadeToVisibilityUnsafe
 import me.zhanghai.android.files.util.finish
 import me.zhanghai.android.files.util.getColorByAttr
 import me.zhanghai.android.files.util.hideTextInputLayoutErrorOnTextChange
-import me.zhanghai.android.files.util.isFinished
 import me.zhanghai.android.files.util.isReady
-import me.zhanghai.android.files.util.isRunning
 import me.zhanghai.android.files.util.putArgs
 import me.zhanghai.android.files.util.setResult
 import me.zhanghai.android.files.util.showToast
@@ -517,7 +514,13 @@ class EditOpenListStorageFragment : Fragment() {
             return
         }
         val name = binding.nameEdit.text?.toString()
-        viewModel.save(EditOpenListStorageViewModel.SaveArgs(name, driver, common, additional))
+        viewModel.save(
+            EditOpenListStorageViewModel.SaveArgs(
+                name, driver, common, additional,
+                // 编辑场景传入原 id：挂载路径变更时避免产生重复条目
+                existingStorageId = args.storage?.id
+            )
+        )
     }
 
     /**

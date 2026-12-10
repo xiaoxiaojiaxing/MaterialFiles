@@ -87,12 +87,15 @@ class EditOpenListStorageViewModel : ViewModel() {
      * @property driver     驱动注册名（决定核心用哪个驱动 Init）
      * @property common     通用字段值（已从控件取回的字符串）
      * @property additional 驱动专属字段值
+     * @property existingStorageId 编辑场景下原存储的 id——即使挂载路径改变也必须复用，
+     *                            否则 addOrReplace 按 id 匹配不到会追加出重复条目
      */
     data class SaveArgs(
         val customName: String?,
         val driver: String,
         val common: Map<String, String>,
-        val additional: Map<String, String>
+        val additional: Map<String, String>,
+        val existingStorageId: Long? = null
     )
 
     /**
@@ -229,10 +232,11 @@ class EditOpenListStorageViewModel : ViewModel() {
                 val coreId = record.optInt("id", 0)
                 body.put("id", coreId)
 
-                // 构建应用侧实体。mountPath 用规范化值；findExistingId 复用旧 id
-                // （编辑时保持 id 稳定，避免导航抽屉重复条目）
+                // 构建应用侧实体。id 复用优先级：编辑场景的原 id（挂载路径变化时
+                // 必须用它，否则按新路径查不到会生成新 id → addOrReplace 追加出重复条目）
+                // → 按挂载路径查找 → 全新随机 id。
                 val storage = OpenListStorage(
-                    findExistingId(mountPath) ?: Random.nextLong(),
+                    args.existingStorageId ?: findExistingId(mountPath) ?: Random.nextLong(),
                     args.customName?.takeIf { it.isNotEmpty() },
                     args.driver,
                     mountPath,

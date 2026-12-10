@@ -1,0 +1,65 @@
+-- Merging decision tree log ---
+manifest
+ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:9:1-35:12
+INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:9:1-35:12
+INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:9:1-35:12
+INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:9:1-35:12
+	package
+		INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml
+	android:versionName
+		INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml
+	android:versionCode
+		INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml
+	xmlns:android
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:9:11-69
+application
+ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:11:5-34:19
+INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:11:5-34:19
+	android:extractNativeLibs
+		INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml
+	android:label
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:14:9-41
+	android:allowBackup
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:13:9-36
+	android:name
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:12:9-40
+service#com.example.mfpluginsample.SamplePluginService
+ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:16:9-29:19
+	android:exported
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:18:13-36
+	android:permission
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:19:13-77
+	android:name
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:17:13-48
+intent-filter#action:name:me.zhanghai.android.files.action.PLUGIN
+ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:20:13-22:29
+action#me.zhanghai.android.files.action.PLUGIN
+ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:21:17-82
+	android:name
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:21:25-79
+meta-data#me.zhanghai.android.files.plugin.API_VERSION
+ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:23:13-25:37
+	android:value
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:25:17-34
+	android:name
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:24:17-76
+meta-data#me.zhanghai.android.files.plugin.NAME
+ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:26:13-28:52
+	android:value
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:28:17-49
+	android:name
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:27:17-69
+activity#com.example.mfpluginsample.TextViewerActivity
+ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:31:9-33:40
+	android:exported
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:33:13-37
+	android:name
+		ADDED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml:32:13-47
+uses-sdk
+INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml
+INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\AndroidManifest.xml

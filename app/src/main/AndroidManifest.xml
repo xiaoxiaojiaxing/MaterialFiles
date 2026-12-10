@@ -36,6 +36,21 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
 
+    <!-- Plugin system: host-defined signature-level permission. Plugin services
+         require it on their android:permission so only this app can bind them. -->
+    <permission
+        android:name="me.zhanghai.android.files.permission.PLUGIN"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="me.zhanghai.android.files.permission.PLUGIN" />
+
+    <!-- Plugin discovery on Android 11+ (belt-and-suspenders; QUERY_ALL_PACKAGES
+         already declared above). -->
+    <queries>
+        <intent>
+            <action android:name="me.zhanghai.android.files.action.PLUGIN" />
+        </intent>
+    </queries>
+
     <!-- Shizuku requires API 24. -->
     <uses-sdk tools:overrideLibrary="rikka.shizuku.aidl,rikka.shizuku.api,rikka.shizuku.shared" />
 
@@ -232,6 +247,10 @@
             android:label="@string/storage_add_storage_open_list"
             android:theme="@style/Theme.MaterialFiles" />
 
+        <activity
+            android:name="me.zhanghai.android.files.plugin.PluginListActivity"
+            android:label="@string/plugin_list_title"
+            android:theme="@style/Theme.MaterialFiles" />
         <activity
             android:name="me.zhanghai.android.files.storage.EditOpenListStorageActivity"
             android:label="@string/open_list_edit_storage"

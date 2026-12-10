@@ -1,0 +1,2 @@
+com.example.mfpluginsample
+string app_name

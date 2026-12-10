@@ -1,0 +1,8 @@
+com.example.mfpluginsample.app-pngs-0 C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\build\generated\res\pngs\debug
+com.example.mfpluginsample.app-updated_navigation_xml-1 C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\build\generated\updated_navigation_xml\debug
+com.example.mfpluginsample.app-packageDebugResources-2 C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.example.mfpluginsample.app-packageDebugResources-3 C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.example.mfpluginsample.app-debug-4 C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\build\intermediates\merged_res\debug\mergeDebugResources
+com.example.mfpluginsample.app-debug-5 C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\debug\res
+com.example.mfpluginsample.app-main-6 C:\Users\WINPC\WorkBuddy\2026-11-30-19-47-07\MaterialFiles\plugin-sample\app\src\main\res
+gradleHome-0 C:\Users\WINPC\.gradle

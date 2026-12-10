@@ -66,6 +66,8 @@ import me.zhanghai.android.files.databinding.FileListFragmentIncludeBinding
 import me.zhanghai.android.files.databinding.FileListFragmentSpeedDialIncludeBinding
 import me.zhanghai.android.files.file.FileItem
 import me.zhanghai.android.files.file.MimeType
+import me.zhanghai.android.files.plugin.PluginChooserDialogFragment
+import me.zhanghai.android.files.plugin.PluginRouter
 import me.zhanghai.android.files.file.asMimeTypeOrNull
 import me.zhanghai.android.files.file.extension
 import me.zhanghai.android.files.file.fileProviderUri
@@ -1219,7 +1221,18 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             navigateTo(file.listablePath)
             return
         }
-        openFileWithIntent(file, false)
+        // 插件路由决策链（docs/PLUGIN_SYSTEM §3.4）：
+        // 内置可处理 → 原逻辑；单插件 → 插件接管（失败回退）；多插件 → 选择器。
+        when (val decision = PluginRouter.decide(requireContext(), file.mimeType)) {
+            is PluginRouter.Decision.Pass -> openFileWithIntent(file, false)
+            is PluginRouter.Decision.Plugin -> PluginRouter.executeOpen(
+                requireContext(), decision.descriptor, file.path, file.mimeType
+            ) { openFileWithIntent(file, false) }
+            is PluginRouter.Decision.Choose ->
+                PluginChooserDialogFragment.show(
+                    file.path, file.mimeType, decision.descriptors, this
+                )
+        }
     }
 
     private fun openApk(file: FileItem) {
@@ -1254,7 +1267,41 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     override fun openFileWith(file: FileItem) {
-        openFileWithIntent(file, true)
+        // 显式"打开方式"：插件与系统入口（编辑/打开为）一起给用户选。
+        // 归档内文件不走插件（回退意图按原逻辑处理）。
+        val plugins = PluginRouter.pluginsForExplicitOpen(requireContext(), file.mimeType)
+        if (plugins.isNotEmpty() && !file.path.isArchivePath) {
+            PluginChooserDialogFragment.show(
+                file.path, file.mimeType, plugins, this,
+                fallbackIntent = buildViewIntent(file, true)
+            )
+        } else {
+            openFileWithIntent(file, true)
+        }
+    }
+
+    /** 构造打开意图（view 流程共用；withChooser 时附加"编辑/打开为"初始意图）。 */
+    private fun buildViewIntent(file: FileItem, withChooser: Boolean): Intent {
+        val path = file.path
+        val mimeType = file.mimeType
+        return path.fileProviderUri.createViewIntent(mimeType)
+            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            .apply {
+                extraPath = path
+                maybeAddImageViewerActivityExtras(this, path, mimeType)
+            }
+            .let {
+                if (withChooser) {
+                    it.withChooser(
+                        EditFileActivity::class.createIntent()
+                            .putArgs(EditFileActivity.Args(path, mimeType)),
+                        OpenFileAsDialogActivity::class.createIntent()
+                            .putArgs(OpenFileAsDialogFragment.Args(path))
+                    )
+                } else {
+                    it
+                }
+            }
     }
 
     private fun openFileWithIntent(file: FileItem, withChooser: Boolean) {
@@ -1263,25 +1310,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         if (path.isArchivePath) {
             FileJobService.open(path, mimeType, withChooser, requireContext())
         } else {
-            val intent = path.fileProviderUri.createViewIntent(mimeType)
-                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                .apply {
-                    extraPath = path
-                    maybeAddImageViewerActivityExtras(this, path, mimeType)
-                }
-                .let {
-                    if (withChooser) {
-                        it.withChooser(
-                            EditFileActivity::class.createIntent()
-                                .putArgs(EditFileActivity.Args(path, mimeType)),
-                            OpenFileAsDialogActivity::class.createIntent()
-                                .putArgs(OpenFileAsDialogFragment.Args(path))
-                        )
-                    } else {
-                        it
-                    }
-                }
-            startActivitySafe(intent)
+            startActivitySafe(buildViewIntent(file, withChooser))
         }
     }
 

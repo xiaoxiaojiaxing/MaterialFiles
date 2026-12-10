@@ -822,4 +822,16 @@
 
     <string name="shortcut_downloads_title" translatable="false">@string/navigation_standard_directory_downloads</string>
     <string name="shortcut_ftp_server_title" translatable="false">@string/ftp_server_title</string>
+    <!-- Plugin system -->
+    <string name="settings_plugins_title">Plugins</string>
+    <string name="settings_plugins_summary">Manage installed plugins</string>
+    <string name="plugin_list_title">Plugins</string>
+    <string name="plugin_list_empty">No plugins installed</string>
+    <string name="plugin_list_load_failed">Failed to load plugins: %1$s</string>
+    <string name="plugin_item_summary">API %1$s · tap for settings</string>
+    <string name="plugin_no_settings">This plugin has no settings page</string>
+    <string name="plugin_settings_open_failed">Failed to open plugin settings: %1$s</string>
+    <string name="plugin_bind_failed">Failed to connect to plugin: %1$s</string>
+    <string name="plugin_chooser_title">Open with plugin</string>
+    <string name="plugin_chooser_other">Other apps</string>
 </resources>

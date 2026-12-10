@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sample plugin manifest. The three contract points:
+  1. intent-filter action = me.zhanghai.android.files.action.PLUGIN (discovery)
+  2. android:permission = me.zhanghai.android.files.permission.PLUGIN
+     (only the host may bind)
+  3. meta-data API_VERSION / NAME (static metadata)
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:name=".SamplePluginApp"
+        android:allowBackup="false"
+        android:label="@string/app_name">
+
+        <service
+            android:name=".SamplePluginService"
+            android:exported="true"
+            android:permission="me.zhanghai.android.files.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="me.zhanghai.android.files.action.PLUGIN" />
+            </intent-filter>
+            <meta-data
+                android:name="me.zhanghai.android.files.plugin.API_VERSION"
+                android:value="1" />
+            <meta-data
+                android:name="me.zhanghai.android.files.plugin.NAME"
+                android:value="@string/app_name" />
+        </service>
+
+        <activity
+            android:name=".TextViewerActivity"
+            android:exported="false" />
+    </application>
+</manifest>
