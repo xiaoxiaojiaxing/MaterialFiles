@@ -4,16 +4,17 @@
 
 [![Release](https://img.shields.io/github/v/release/xiaoxiaojiaxing/MaterialFiles)](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
-**质感文件增强版** 是 [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的一个分支。它保留了原有的 Material Design 文件管理器，并在其基础上增强了重定向感知的网络存储支持（WebDAV、FTP、SFTP、SMB）、内置 OpenList 引擎（数十种网盘与对象存储后端直接接入）、全中文界面，以及从 OpenList 官方文档在线获取的添加教程。
+**质感文件增强版** 是 [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的一个分支。它保留了原有的 Material Design 文件管理器，并在其基础上增强了重定向感知的网络存储支持（WebDAV、FTP、SFTP、SMB）、内置 OpenList 引擎（数十种网盘与对象存储后端直接接入）、全中文界面、从 OpenList 官方文档在线获取的添加教程，以及可扩展出媒体播放器、PDF 阅读器、代码编辑器等能力的进程外**插件系统**。
 
 ## 关于
 
 Material Files 是一款开源的 Material Design Android 文件管理器。它以简洁、一致的界面管理本地文件、Root 权限文件、压缩包和网络存储。
 
-本增强分支带来两项主要能力：
+本增强分支带来三项主要能力：
 
 1. **重定向感知的网络存储**：当配置的主机名只是转发到另一个地址的前端时，应用会解析重定向并连接到实际生效的主机，而不是直接失败。这对于位于域名前端或 Cloudflare 式重定向之后的自托管服务尤其有用。
 2. **内置 OpenList 存储**：应用内嵌了 [OpenList](https://github.com/OpenListTeam/OpenList) 核心，OpenList 支持的所有存储驱动（115 云、阿里云盘、百度网盘、OneDrive、Google Drive、S3 等等）都可以直接从"添加存储空间"对话框添加，并像本地目录一样浏览。
+3. **插件系统**：进程外 AIDL 插件框架（[接口文档](docs/PLUGIN_API.zh-CN.md) · [开发指南](docs/PLUGIN_DEVELOPMENT.zh-CN.md)），三方 APK 可接入文件打开链路——仓库自带示例插件（文本查看器）实测跑通全流程。插件运行在独立进程（崩溃不影响宿主），文件经逐次授权的 `content://` URI 传递。
 
 ## 主要功能
 
