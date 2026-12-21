@@ -20,8 +20,10 @@
  *      插件 uses-permission 引用）——挡住未声明意图的随机应用
  *   2. onBindService 内校验调用方包名确实注册了 ACTION_PLUGIN 契约服务
  *      （PackageManager 查询）——只有"正经插件"能拿到数据
- * URI 授权是最小化、按需的：仅对调用方包名授权，仅在 listStorages 时
- * 以 PREFIX 形式授权存储根（覆盖其子树），卸载插件即自动回收。
+ * URI 授权是最小化、按需的：仅对调用方包名授权，listStorages 时以 PREFIX 形式
+ * 授权存储根；由于 fileProviderUri 的单 segment 编码形式，PREFIX 匹配不到
+ * 子文件，listDirectory 另对每个文件补发按 URI 的读写授权（覆盖播放场景）。
+ * 卸载插件即自动回收。
  */
 
 package me.zhanghai.android.files.plugin
@@ -44,6 +46,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java8.nio.file.Files
 import java8.nio.file.Path
+import java8.nio.file.attribute.BasicFileAttributes
 
 class PluginHostService : Service() {
 
@@ -78,7 +81,7 @@ class PluginHostService : Service() {
         }
 
         override fun listDirectory(storageId: String, relativePath: String): String {
-            if (callerPluginPackage() == null) return "[]"
+            val caller = callerPluginPackage() ?: return "[]"
             val storage = Settings.STORAGES.valueCompat
                 .firstOrNull { it.id.toString() == storageId } ?: return "[]"
             // 相对路径解析：拒绝越狱（.. 跳出存储根）
@@ -90,23 +93,51 @@ class PluginHostService : Service() {
                     val dirs = mutableListOf<JSONObject>()
                     val files = mutableListOf<JSONObject>()
                     for (entry in stream) {
-                        val isDir = runCatching { Files.isDirectory(entry) }.getOrDefault(false)
-                        val name = entry.fileName?.toString() ?: continue
-                        val uri = entry.fileProviderUri
-                        val obj = JSONObject()
-                            .put("name", name)
-                            .put("isDir", isDir)
-                            .put(
-                                "size",
-                                if (isDir) 0 else runCatching { Files.size(entry) }.getOrDefault(0)
-                            )
-                            .put("uri", uri.toString())
-                            .put(
-                                "mimeType",
-                                if (isDir) "vnd.android.document/directory"
-                                else MimeType.guessFromPath(entry.toString()).value
-                            )
-                        (if (isDir) dirs else files).add(obj)
+                        // 单条目隔离：一个坏条目不应拖垮整个列举
+                        runCatching {
+                            val name = entry.fileName?.toString() ?: return@runCatching
+                            // 只做一次 readAttributes：WebDAV 的列举缓存是一次性的，
+                            // 若 isDirectory / size 分开读，第二次会退化为逐文件网络
+                            // PROPFIND（87 个文件 ≈ 几分钟），插件端转场会一直空白。
+                            val attributes = runCatching {
+                                Files.readAttributes(entry, BasicFileAttributes::class.java)
+                            }.getOrNull()
+                            val isDir = attributes?.isDirectory ?: false
+                            val uri = entry.fileProviderUri
+                            if (!isDir) {
+                                // 精确授权：fileProviderUri 把整条路径编码成单个
+                                // path segment，PREFIX 前缀授权按 segment 比对永远
+                                // 匹配不到子文件，播放时会 Permission Denial——
+                                // 因此对每个文件补发按 URI 的读写授权。
+                                runCatching {
+                                    grantUriPermission(
+                                        caller, uri,
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                                    )
+                                }.onFailure {
+                                    Log.w(TAG, "grant file failed: ${entry.fileName}", it)
+                                }
+                            }
+                            val mimeType = if (isDir) {
+                                "vnd.android.document/directory"
+                            } else {
+                                runCatching { MimeType.guessFromPath(entry.toString()).value }
+                                    .getOrDefault("application/octet-stream")
+                            }
+                            val obj = JSONObject()
+                                .put("name", name)
+                                .put("isDir", isDir)
+                                .put(
+                                    "size",
+                                    if (isDir) 0L else attributes?.size() ?: 0L
+                                )
+                                .put("uri", uri.toString())
+                                .put("mimeType", mimeType)
+                            (if (isDir) dirs else files).add(obj)
+                        }.onFailure {
+                            Log.w(TAG, "skip entry in $relativePath: ${entry.fileName}", it)
+                        }
                     }
                     dirs.sortBy { it.optString("name").lowercase() }
                     files.sortBy { it.optString("name").lowercase() }
