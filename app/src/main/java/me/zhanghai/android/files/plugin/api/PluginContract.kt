@@ -69,6 +69,19 @@ object PluginContract {
     /** 契约版本不兼容。 */
     const val ERR_VERSION = -4
 
+    // ---- 数据面（插件 → 宿主，契约 v1 补充）----
+    /**
+     * 宿主数据面 Service 的 Intent action：插件 bindService 用它浏览质感文件
+     * 里配置的存储空间（IPluginHostService）。
+     */
+    const val ACTION_PLUGIN_HOST = "me.zhanghai.android.files.action.PLUGIN_HOST"
+
+    /**
+     * 数据面 Service 的保护权限（normal 级，插件 uses-permission 引用）。
+     * 宿主侧还会校验调用方是否为已注册插件（双重闸）。
+     */
+    const val PERMISSION_PLUGIN_HOST = "me.zhanghai.android.files.permission.PLUGIN_HOST"
+
     // ---- 默认偏好（打开路由的"记住选择"）----
     /** SharedPreferences 文件名：mime → 首选处理器的持久化。 */
     const val PREFS_NAME = "plugin_prefs"

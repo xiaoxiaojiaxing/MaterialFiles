@@ -121,6 +121,30 @@ Activity 从 `intent.data` 取 URI、`intent.getStringExtra("file_name")` 取显
 
 ---
 
+## 2.4 IPluginHostService（数据面：插件浏览宿主存储空间）
+
+文件：`me/zhanghai/android/files/plugin/api/IPluginHostService.aidl`（契约 v1 补充）。
+用途：文件管理器中配置的存储空间（WebDAV / OpenList / SMB…）由宿主承载，
+插件经本接口枚举后以 FileProvider content:// URI 读取/播放。
+
+绑定方式：`bindService(Intent(ACTION_PLUGIN_HOST).setPackage("me.zhanghai.android.files"))`，
+Service 受 `PERMISSION_PLUGIN_HOST`（normal，插件需 uses-permission）保护，
+且宿主会校验调用方确实是已注册插件。
+
+| 方法 | 参数 | 返回 | 说明 |
+|------|------|------|------|
+| `int getApiVersion()` | — | 版本（当前 1） | 握手 |
+| `String listStorages()` | — | JSON 数组：`[{"id","name","type","rootUri"}]` | 列出存储空间；**宿主已对每个 rootUri 做带前缀的读写授权**（覆盖整个子树） |
+| `String listDirectory(String storageId, String relativePath)` | storageId：清单里的 id；relativePath：`""` 为根、`/` 分隔 | JSON 数组：`[{"name","isDir","size","uri","mimeType"}]`（目录在前） | 逐级浏览；文件 `uri` 可直接给 ExoPlayer/ContentResolver（防越权：`..` 会被拒绝） |
+
+**使用模式**（见 Gramophone 音乐插件的文件夹页实现）：
+
+```kotlin
+val storages = JSONArray(host.listStorages())       // 1) 一次授权
+val entries = JSONArray(host.listDirectory(id, "Music"))  // 2) 逐级浏览
+// 3) 播放：MediaItem.Builder().setUri(Uri.parse(entry.getString("uri")))…
+```
+
 ## 3. 能力 JSON（getCapabilities 返回值）
 
 ### 3.1 结构

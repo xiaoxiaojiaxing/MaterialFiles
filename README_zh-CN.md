@@ -19,9 +19,12 @@ Material Files 是一款开源的 Material Design Android 文件管理器。它�
 | 插件 | 说明 |
 |------|------|
 | [Sur 音乐播放器](https://github.com/xiaoxiaojiaxing/Sur) | 本地音乐播放（播放列表/后台播放/迷你播放器），界面全中文 |
+| [留声机 Gramophone](https://github.com/xiaoxiaojiaxing/Gramophone) | 媒体库播放器（歌词/均衡器/文件夹浏览），界面全中文，**文件夹页可直接浏览播放质感文件的 WebDAV/OpenList 等存储空间** |
 | plugin-sample | 参考实现（文本查看器），约 150 行 |
 
 ![Sur 播放器](docs/screenshots/sur_now_playing.png)
+
+![留声机·文件夹页存储空间](docs/screenshots/gramophone_folder_storages.png)
 
 ## 主要功能
 

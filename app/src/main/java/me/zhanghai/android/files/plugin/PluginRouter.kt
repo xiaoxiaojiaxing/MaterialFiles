@@ -126,7 +126,10 @@ object PluginRouter {
                     .putExtra(PluginContract.OPT_FILE_NAME, path.fileName?.toString() ?: "")
                     .addFlags(
                         Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                            // 选择器路径用 applicationContext 启动，必须带 NEW_TASK
+                            //（否则抛异常落到 open() 又被 BAL 拦截——WSA 实测）
+                            Intent.FLAG_ACTIVITY_NEW_TASK
                     )
                 val launched = runCatching {
                     context.startActivity(viewIntent)

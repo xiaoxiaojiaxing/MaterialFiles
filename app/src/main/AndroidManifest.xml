@@ -42,6 +42,11 @@
         android:name="me.zhanghai.android.files.permission.PLUGIN"
         android:protectionLevel="signature" />
     <uses-permission android:name="me.zhanghai.android.files.permission.PLUGIN" />
+    <!-- 数据面（插件浏览宿主存储空间）：normal 级供三方插件 uses-permission；
+         宿主侧另行校验调用方为已注册插件 -->
+    <permission
+        android:name="me.zhanghai.android.files.permission.PLUGIN_HOST"
+        android:protectionLevel="normal" />
 
     <!-- Plugin discovery on Android 11+ (belt-and-suspenders; QUERY_ALL_PACKAGES
          already declared above). -->
@@ -246,6 +251,15 @@
             android:name="me.zhanghai.android.files.storage.AddOpenListStorageActivity"
             android:label="@string/storage_add_storage_open_list"
             android:theme="@style/Theme.MaterialFiles" />
+
+        <service
+            android:name="me.zhanghai.android.files.plugin.PluginHostService"
+            android:exported="true"
+            android:permission="me.zhanghai.android.files.permission.PLUGIN_HOST">
+            <intent-filter>
+                <action android:name="me.zhanghai.android.files.action.PLUGIN_HOST" />
+            </intent-filter>
+        </service>
 
         <activity
             android:name="me.zhanghai.android.files.plugin.PluginListActivity"
