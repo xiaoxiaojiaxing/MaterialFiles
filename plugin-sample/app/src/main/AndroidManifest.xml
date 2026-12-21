@@ -28,8 +28,16 @@
                 android:value="@string/app_name" />
         </service>
 
+        <!-- VIEW 通道：宿主（前台）代发 ACTION_VIEW 拉起（规避 BAL 限制） -->
         <activity
             android:name=".TextViewerActivity"
-            android:exported="false" />
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:scheme="content" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

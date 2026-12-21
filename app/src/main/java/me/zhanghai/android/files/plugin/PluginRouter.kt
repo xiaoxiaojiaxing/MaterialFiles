@@ -117,6 +117,25 @@ object PluginRouter {
                 val options = Bundle().apply {
                     putString(PluginContract.OPT_FILE_NAME, path.fileName?.toString() ?: "")
                 }
+                // 优先由宿主（前台）代发 VIEW Intent 拉起插件 Activity：
+                // Android 14+ 的后台活动启动（BAL）限制会拦截插件 Service 内部的
+                // startActivity（WSA 实测 BAL_BLOCK），而宿主自己启动不受限。
+                val viewIntent = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, mimeType.intentType)
+                    .setPackage(descriptor.packageName)
+                    .putExtra(PluginContract.OPT_FILE_NAME, path.fileName?.toString() ?: "")
+                    .addFlags(
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                val launched = runCatching {
+                    context.startActivity(viewIntent)
+                    true
+                }.getOrDefault(false)
+                if (launched) return
+
+                // 备用通道：插件在 open() 内自行启动 UI（旧插件/特殊处理；
+                // 注意受 BAL 限制，仅在插件进程有可见界面时可靠）
                 val result = runCatching {
                     service.open(uri, mimeType.value, options)
                 }.getOrDefault(PluginContract.ERR_UNKNOWN)

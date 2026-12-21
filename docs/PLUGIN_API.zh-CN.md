@@ -55,10 +55,11 @@
 
 | 项 | 说明 |
 |----|------|
-| 能力 | 打开一个文件。插件自行启动 UI（Activity），宿主不参与渲染 |
+| 能力 | 打开一个文件的**备用通道**。v1 起宿主优先直接拉起插件的 VIEW Activity（见 §2.3），本方法在 VIEW 解析失败时才被调用 |
 | 参数 | `uri`：FileProvider `content://` URI，宿主已授读写权限（**仅本次调用有效，勿持久化**）<br>`mimeType`：文件 MIME（如 `application/pdf`）<br>`options`：可选参数 Bundle（基础类型），键见 §4 |
 | 返回 | `0` = 插件已接管；**负值** = 拒绝（宿主回退系统打开）。错误码见 §5 |
 | 线程 | Binder 线程（非主线程）；启动 UI 需 `FLAG_ACTIVITY_NEW_TASK` 或自行切主线程 |
+| ⚠️ BAL 限制 | Android 14+ 拦截后台组件的 Activity 启动：插件 Service 在无可见界面时 `startActivity` 会被 `BAL_BLOCK`。**推荐声明 VIEW Activity 由宿主代发 Intent**（§2.3），本方法仅作兼容备用 |
 | 示例 | 见 §6.2 |
 
 #### `int performAction(String action, in List<Uri> uris, IPluginCallback callback)`
@@ -77,6 +78,34 @@
 | 能力 | 插件设置页 Activity 类名 |
 | 参数 | 无 |
 | 返回 | 类名字符串（如 `com.example.plugin.SettingsActivity`）；空串 = 无设置页。宿主用显式 Intent 打开（要求 Activity `exported="true"`） |
+
+### 2.3 VIEW Activity（推荐的文件打开方式）
+
+宿主在能力校验通过后，**以前台身份**构造并启动以下 Intent（规避 BAL 限制）：
+
+```kotlin
+Intent(Intent.ACTION_VIEW)
+    .setDataAndType(uri, mimeType)     // content://，宿主已授权
+    .setPackage(插件包名)                // 只解析插件内的 Activity
+    .putExtra("file_name", 文件名)
+    .addFlags(FLAG_GRANT_READ_URI_PERMISSION or FLAG_GRANT_WRITE_URI_PERMISSION)
+```
+
+插件需声明导出的 VIEW Activity：
+
+```xml
+<activity android:name=".ViewerActivity" android:exported="true">
+    <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="audio/*" />   <!-- 与 capabilities.mimeTypes 对应 -->
+        <data android:scheme="content" />
+    </intent-filter>
+</activity>
+```
+
+Activity 从 `intent.data` 取 URI、`intent.getStringExtra("file_name")` 取显示名。
+宿主按「VIEW Activity → IPluginService.open() → 系统 ACTION_VIEW」三级回退。
 
 ### 2.2 IPluginCallback（宿主实现，插件回调）
 

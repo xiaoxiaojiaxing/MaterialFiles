@@ -82,11 +82,14 @@ object PluginManager {
         val pm = context.packageManager
         val intent = Intent(PluginContract.ACTION_PLUGIN)
         // Android 11+ 包可见性：宿主 manifest 的 <queries> 保证这里能查到插件
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            PackageManager.MATCH_DISABLED_COMPONENTS
-        } else {
-            0
-        }
+        // GET_META_DATA 是关键：不带它 ServiceInfo.metaData 为 null，
+        // 版本校验会把所有插件当 api=-1 拒掉（WSA 实测踩坑）。
+        val flags = PackageManager.GET_META_DATA or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                PackageManager.MATCH_DISABLED_COMPONENTS
+            } else {
+                0
+            }
         val services = pm.queryIntentServices(intent, flags)
         val descriptors = services.mapNotNull { resolveInfo ->
             val serviceInfo = resolveInfo.serviceInfo ?: return@mapNotNull null

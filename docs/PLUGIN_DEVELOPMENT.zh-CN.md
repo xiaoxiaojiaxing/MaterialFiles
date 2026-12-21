@@ -137,7 +137,14 @@ class MyPluginService : Service() {
 宿主按 §API 的 `matchesMime` 匹配：精确或前缀通配（`text/*`）。
 `getCapabilities()` 里**不声明**的 MIME 不会路由给你（open() 也不会被调用）。
 
-### 3.5 与内置查看器的关系
+### 3.5 Activity 启动与 BAL 限制（实测）
+
+文件打开的**推荐实现是声明 VIEW Activity**（见 API 文档 §2.3），由宿主（前台）
+代发 Intent——插件 Service 内部 `startActivity` 在 Android 14+ 会被后台活动
+启动（BAL）限制拦截（实测 `BAL_BLOCK`，界面无任何反应）。`IPluginService.open()`
+保留为兼容备用通道。
+
+### 3.6 与内置查看器的关系
 
 路由优先级：**内置 > 插件 > 系统**。有内置查看器的 MIME（图片、文本），
 插件只在「打开方式」中出现。要让插件成为默认：发布无内置覆盖的 MIME，

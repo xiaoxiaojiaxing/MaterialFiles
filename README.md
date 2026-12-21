@@ -14,7 +14,7 @@ This enhance fork adds three major capabilities:
 
 1. **Redirect-aware network storage**: when a configured hostname is only a front end that redirects to another address, the app resolves the redirect and connects to the effective host instead of failing. This is especially useful for self-hosted services behind domain front ends or Cloudflare-style redirects.
 2. **Built-in OpenList storage**: the [OpenList](https://github.com/OpenListTeam/OpenList) core is embedded in the app, so every storage driver OpenList supports (115 Cloud, Aliyun Drive, Baidu Netdisk, OneDrive, Google Drive, S3 and many more) can be added directly from the "Add storage" dialog and browsed like a local directory.
-3. **Plugin system**: an out-of-process AIDL plugin framework ([API docs](docs/PLUGIN_API.zh-CN.md) · [development guide](docs/PLUGIN_DEVELOPMENT.zh-CN.md)) lets third-party APKs plug into the file-open pipeline — a bundled sample demonstrates a text viewer plugin end to end. Plugins run in their own process (a crashing plugin never takes the host down) and receive files through per-call `content://` URI grants.
+3. **Plugin system**: an out-of-process AIDL plugin framework ([API docs](docs/PLUGIN_API.zh-CN.md) · [development guide](docs/PLUGIN_DEVELOPMENT.zh-CN.md)) lets third-party APKs plug into the file-open pipeline. A bundled sample (text viewer) and the community music player [Sur (Enhanced fork)](https://github.com/xiaoxiaojiaxing/Sur) — fully localized in Chinese — demonstrate the contract end to end. Plugins run in their own process (a crashing plugin never takes the host down) and receive files through per-call `content://` URI grants.
 
 ## Main features
 

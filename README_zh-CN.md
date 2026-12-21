@@ -14,7 +14,14 @@ Material Files 是一款开源的 Material Design Android 文件管理器。它�
 
 1. **重定向感知的网络存储**：当配置的主机名只是转发到另一个地址的前端时，应用会解析重定向并连接到实际生效的主机，而不是直接失败。这对于位于域名前端或 Cloudflare 式重定向之后的自托管服务尤其有用。
 2. **内置 OpenList 存储**：应用内嵌了 [OpenList](https://github.com/OpenListTeam/OpenList) 核心，OpenList 支持的所有存储驱动（115 云、阿里云盘、百度网盘、OneDrive、Google Drive、S3 等等）都可以直接从"添加存储空间"对话框添加，并像本地目录一样浏览。
-3. **插件系统**：进程外 AIDL 插件框架（[接口文档](docs/PLUGIN_API.zh-CN.md) · [开发指南](docs/PLUGIN_DEVELOPMENT.zh-CN.md)），三方 APK 可接入文件打开链路——仓库自带示例插件（文本查看器）实测跑通全流程。插件运行在独立进程（崩溃不影响宿主），文件经逐次授权的 `content://` URI 传递。
+3. **插件系统**：进程外 AIDL 插件框架（[接口文档](docs/PLUGIN_API.zh-CN.md) · [开发指南](docs/PLUGIN_DEVELOPMENT.zh-CN.md)），三方 APK 可接入文件打开链路——仓库自带示例插件（文本查看器），以及社区音乐播放器 [Sur 增强分支](https://github.com/xiaoxiaojiaxing/Sur)（全面汉化）均实测跑通全流程。插件运行在独立进程（崩溃不影响宿主），文件经逐次授权的 `content://` URI 传递。
+
+| 插件 | 说明 |
+|------|------|
+| [Sur 音乐播放器](https://github.com/xiaoxiaojiaxing/Sur) | 本地音乐播放（播放列表/后台播放/迷你播放器），界面全中文 |
+| plugin-sample | 参考实现（文本查看器），约 150 行 |
+
+![Sur 播放器](docs/screenshots/sur_now_playing.png)
 
 ## 主要功能
 
