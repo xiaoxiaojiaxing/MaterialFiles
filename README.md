@@ -4,18 +4,17 @@
 
 [![Release](https://img.shields.io/github/v/release/xiaoxiaojiaxing/MaterialFiles)](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
-**质感文件增强版** (Material Files Enhanced) is a fork of [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles). It keeps the original Material Design file manager and enhances redirect-aware network storage (WebDAV, FTP, SFTP, SMB), built-in OpenList storage, a fully localized Chinese UI, official OpenList setup guides, and native audio playback. The out-of-process plugin system remains available for other extensions.
+**质感文件增强版** (Material Files Enhanced) is a fork of [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles). It keeps the original Material Design file manager and enhances redirect-aware network storage (WebDAV, FTP, SFTP, SMB), built-in OpenList storage, a fully localized Chinese UI, official OpenList setup guides, and native audio playback.
 
 ## About
 
 Material Files is an open source Material Design file manager for Android. It manages local files, root-access files, archives and network storages with a clean, consistent interface.
 
-This enhanced fork adds four major capabilities:
+This enhanced fork adds three major capabilities:
 
 1. **Redirect-aware network storage**: when a configured hostname redirects to another address, the app resolves the redirect and connects to the effective host instead of failing.
 2. **Built-in OpenList storage**: the [OpenList](https://github.com/OpenListTeam/OpenList) core is embedded in the app, so supported storage drivers can be added directly and browsed like local directories.
 3. **Native audio playback**: select audio files in local, WebDAV, FTP, SFTP, SMB or OpenList directories to play them with a same-folder queue, background playback, system media controls and notifications. Playback streams through the host file provider instead of copying entire remote files first.
-4. **Extension plugin system**: an out-of-process AIDL framework ([API docs](docs/PLUGIN_API.zh-CN.md) · [development guide](docs/PLUGIN_DEVELOPMENT.zh-CN.md)) remains available for text viewers and other extensions; audio playback no longer requires an external player APK.
 
 ## Main features
 

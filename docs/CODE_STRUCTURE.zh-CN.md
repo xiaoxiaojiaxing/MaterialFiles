@@ -1,7 +1,7 @@
 # 质感文件增强版 · 代码结构分析
 
-> 覆盖范围：MaterialFiles（原版，zhanghai/MaterialFiles）+ 本分支增强（WebDAV 重定向、OpenList 内嵌引擎）。
-> 本文档为下一步插件系统改造的基线，先讲整体分层，再讲每层职责与关键文件。
+> 覆盖范围：MaterialFiles（原版，zhanghai/MaterialFiles）+ 本分支增强（WebDAV 重定向、OpenList 内嵌引擎、内置音频播放）。
+> 本文档为代码结构参考，先讲整体分层，再讲每层职责与关键文件。
 
 ---
 
@@ -75,7 +75,7 @@ Java NIO2 SPI：每种后端实现 `FileSystemProvider/FileSystem/Path/Directory
 - `filelist/`：文件列表页（面包屑、多选、排序、搜索入口）。
 - `fileaction/`：剪切/复制/删除/压缩等动作。
 - `filejob/`：异步任务（复制进度、通知栏）。
-- `viewer/`：内置查看器（图片、文本、MIME 打开逻辑）——**插件系统的主要扩展点**。
+- `viewer/`：内置查看器（图片、文本、MIME 打开逻辑）。
 
 ### 2.5 navigation/、ftpserver/
 导航抽屉数据源（存储条目、书签、应用入口）；内置 FTP 服务器（对外共享）。
@@ -128,10 +128,10 @@ Java NIO2 SPI：每种后端实现 `FileSystemProvider/FileSystem/Path/Directory
 
 ---
 
-## 5. 已知边界与风险（插件系统需关注）
+## 5. 已知边界与风险
 
 1. **Storage 持久化用 Parcel**：新增 Storage 子类/字段必须 `@Parcelize` + 保持类名（R8 keepnames 已配）。
 2. **OpenList 核心单端口**：127.0.0.1:15244 固定（可从 runtimeStatus 读回）；多实例需端口协商。
 3. **Provider 注册在 `FileSystemProviders.kt`**：新协议需在此注册 SPI。
-4. **viewer/MIME 打开逻辑**：目前内置（图片/文本/压缩），插件接管需在意图路由层挂钩。
-5. **进程模型**：`provider/remote/` 允许 Provider 跨进程，插件若跑重任务可复用该通道。
+4. **viewer/MIME 打开逻辑**：目前内置（图片/文本/压缩/音频）。
+5. **进程模型**：`provider/remote/` 允许 Provider 跨进程（root 文件服务使用）。

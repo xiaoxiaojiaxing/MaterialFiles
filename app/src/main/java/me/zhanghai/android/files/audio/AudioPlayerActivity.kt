@@ -141,11 +141,24 @@ class AudioPlayerActivity : AppActivity() {
     private fun updatePlayer() {
         val current = controller ?: return
         val metadata = current.mediaMetadata
-        binding.title.text = metadata.title ?: getString(R.string.audio_player_title)
+        val uri = current.currentMediaItem?.localConfiguration?.uri
+            ?: current.currentMediaItem?.requestMetadata?.mediaUri
+        val tag = uri?.let { AudioTagLoader.get(it) }
+        if (uri != null && tag == null) {
+            AudioTagLoader.loadAsync(this, uri) {
+                binding.root.post { if (!isDestroyed) updatePlayer() }
+            }
+        }
+        binding.title.text = tag?.title
+            ?: metadata.title
+            ?: uri?.lastPathSegment
+            ?: getString(R.string.audio_player_title)
         binding.artist.text = listOfNotNull(
             metadata.artist?.toString()?.takeIf { it.isNotBlank() },
-            metadata.albumTitle?.toString()?.takeIf { it.isNotBlank() }
-        ).joinToString(" · ").ifEmpty { getString(R.string.audio_player_unknown_artist) }
+            tag?.artist,
+            metadata.albumTitle?.toString()?.takeIf { it.isNotBlank() },
+            tag?.album
+        ).distinct().joinToString(" · ").ifEmpty { getString(R.string.audio_player_unknown_artist) }
         binding.playPause.setImageResource(
             if (current.isPlaying) R.drawable.player_icon_pause_24dp
             else R.drawable.player_icon_play_24dp
@@ -190,7 +203,7 @@ class AudioPlayerActivity : AppActivity() {
             var retriever: MediaMetadataRetriever? = null
             val bitmap = runCatching {
                 retriever = MediaMetadataRetriever()
-                retriever!!.setDataSource(this, uri)
+                retriever!!.setDataSource(applicationContext, uri)
                 retriever!!.embeddedPicture?.let { bytes ->
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 }
@@ -249,14 +262,35 @@ class AudioPlayerActivity : AppActivity() {
             val player = controller ?: return
             val item = player.getMediaItemAt(position)
             val metadata = item.mediaMetadata
-            holder.binding.index.text = (position + 1).toString()
-            holder.binding.title.text =
-                metadata.title ?: item.localConfiguration?.uri?.lastPathSegment ?: "?"
-            holder.binding.artist.text =
-                metadata.artist ?: getString(R.string.audio_player_unknown_artist)
             val isCurrent = position == player.currentMediaItemIndex
+            val uri = item.localConfiguration?.uri ?: item.requestMetadata.mediaUri
+            val tag = uri?.let { AudioTagLoader.get(it) }
+            // 当前曲目优先用播放器实时元数据（Media3 边播边提取），其余行用标签缓存。
+            val title = tag?.title
+                ?: (if (isCurrent) player.mediaMetadata.title else null)
+                ?: metadata.title
+                ?: uri?.lastPathSegment
+                ?: "?"
+            val artist = (if (isCurrent) player.mediaMetadata.artist else null)
+                ?: tag?.artist
+                ?: metadata.artist
+                ?: tag?.album
+                ?: ""
+            holder.binding.index.text = (position + 1).toString()
+            holder.binding.title.text = title
+            holder.binding.artist.text = artist
             holder.binding.title.alpha = if (isCurrent) 1f else 0.7f
             holder.binding.index.alpha = if (isCurrent) 1f else 0.5f
+            if (uri != null && tag == null) {
+                AudioTagLoader.loadAsync(holder.binding.root.context, uri) {
+                    // 队列很短，整表刷新即可，避免 holder 复用导致的错位更新
+                    binding.root.post {
+                        if (!isDestroyed) {
+                            queueAdapter.notifyDataSetChanged()
+                        }
+                    }
+                }
+            }
             holder.binding.root.setOnClickListener {
                 controller?.let {
                     it.seekToDefaultPosition(position)

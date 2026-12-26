@@ -266,7 +266,6 @@
     <string name="file_list_action_new_task">新建窗口</string>
     <string name="audio_play_selected">播放所选音频</string>
     <string name="audio_player_title">音频播放器</string>
-    <string name="audio_player_position_format">%1$s / %2$s</string>
     <string name="audio_player_unknown_artist">未知艺术家</string>
     <string name="audio_player_play_pause">播放或暂停</string>
     <string name="audio_player_previous">上一首</string>
@@ -674,16 +673,4 @@
     <string name="about_author_twitter_title">在 Twitter 上关注</string>
     <string name="about_fork_author_title">分支作者</string>
     <string name="about_fork_author_name_title">xiaoxiaojiaxing</string>
-    <!-- 插件系统 -->
-    <string name="settings_plugins_title">插件</string>
-    <string name="settings_plugins_summary">管理已安装的插件</string>
-    <string name="plugin_list_title">插件</string>
-    <string name="plugin_list_empty">未安装插件</string>
-    <string name="plugin_list_load_failed">插件加载失败：%1$s</string>
-    <string name="plugin_item_summary">API %1$s · 点按打开设置</string>
-    <string name="plugin_no_settings">该插件没有设置页</string>
-    <string name="plugin_settings_open_failed">打开插件设置失败：%1$s</string>
-    <string name="plugin_bind_failed">插件连接失败：%1$s</string>
-    <string name="plugin_chooser_title">选择插件打开</string>
-    <string name="plugin_chooser_other">其他应用</string>
 </resources>
