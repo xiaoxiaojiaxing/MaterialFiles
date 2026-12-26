@@ -137,7 +137,7 @@ Service 受 `PERMISSION_PLUGIN_HOST`（normal，插件需 uses-permission）保�
 | `String listStorages()` | — | JSON 数组：`[{"id","name","type","rootUri"}]` | 列出存储空间；**宿主已对每个 rootUri 做带前缀的读写授权** |
 | `String listDirectory(String storageId, String relativePath)` | storageId：清单里的 id；relativePath：`""` 为根、`/` 分隔 | JSON 数组：`[{"name","isDir","size","uri","mimeType"}]`（目录在前） | 逐级浏览；**文件 `uri` 均已按 URI 单独授权**（因 URI 编码形态前缀授权无法覆盖子文件，v1.0.10 起逐条补发），可直接给 ExoPlayer/ContentResolver（防越权：`..` 会被拒绝） |
 
-**使用模式**（见 Gramophone 音乐插件的文件夹页实现）：
+**使用模式**（宿主自带的音频播放即走此数据面；也可用于其他媒体类插件）：
 
 ```kotlin
 val storages = JSONArray(host.listStorages())       // 1) 一次授权

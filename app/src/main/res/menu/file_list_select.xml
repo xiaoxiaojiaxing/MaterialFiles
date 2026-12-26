@@ -35,6 +35,13 @@
         app:showAsAction="always" />
 
     <item
+        android:id="@+id/action_play_audio"
+        android:icon="@drawable/audio_icon_control_normal_24dp"
+        android:orderInCategory="100"
+        android:title="@string/audio_play_selected"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_extract"
         android:orderInCategory="100"
         android:title="@string/file_list_select_action_extract"

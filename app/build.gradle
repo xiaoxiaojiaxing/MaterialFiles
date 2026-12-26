@@ -35,8 +35,8 @@ android {
         // Not supporting the ACCESS_LOCAL_NETWORK runtime permission yet.
         //noinspection OldTargetApi
         targetSdk 36
-        versionCode 11
-        versionName '1.0.10'
+        versionCode 12
+        versionName '1.1.0'
         resValue 'string', 'app_version', versionName + ' (' + versionCode + ')'
         buildConfigField 'String', 'FILE_PROVIDIER_AUTHORITY', 'APPLICATION_ID + ".file_provider"'
         resValue 'string', 'app_provider_authority', applicationId + '.app_provider'
@@ -46,12 +46,7 @@ android {
                 arguments '-DANDROID_STL=none'
             }
         }
-        // Ship arm64-v8a (modern devices) + armeabi-v7a (legacy 32-bit ARM);
-        // x86/x86_64 emulators can use ARM translation, and dropping them keeps
-        // the embedded OpenList core's native size down.
-        ndk {
-            abiFilters 'arm64-v8a', 'armeabi-v7a'
-        }
+        // ARM ABIs are packaged as separate APKs by the abi splits below.
     }
     buildFeatures {
         aidl true
@@ -102,6 +97,15 @@ android {
             ]
         }
     }
+    // Produce separate ARM APKs so each download contains only one OpenList native ABI.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a'
+            universalApk false
+        }
+    }
     bundle {
         language {
             enableSplit = false
@@ -146,6 +150,9 @@ dependencies {
     implementation 'androidx.drawerlayout:drawerlayout:1.2.0'
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
     implementation 'androidx.fragment:fragment-ktx:1.9.1'
+    // Built-in audio playback and system media controls.
+    implementation 'androidx.media3:media3-exoplayer:1.10.1'
+    implementation 'androidx.media3:media3-session:1.10.1'
     def androidx_lifecycle_version = '2.11.0'
     implementation "androidx.lifecycle:lifecycle-common-java8:$androidx_lifecycle_version"
     implementation "androidx.lifecycle:lifecycle-livedata-ktx:$androidx_lifecycle_version"

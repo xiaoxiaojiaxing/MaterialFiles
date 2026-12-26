@@ -56,6 +56,7 @@ import kotlinx.parcelize.Parcelize
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.app.application
 import me.zhanghai.android.files.app.clipboardManager
+import me.zhanghai.android.files.audio.AudioPlayback
 import me.zhanghai.android.files.compat.checkSelfPermissionCompat
 import me.zhanghai.android.files.compat.setGroupDividerEnabledCompat
 import me.zhanghai.android.files.databinding.FileListFragmentAppBarIncludeBinding
@@ -873,6 +874,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             overlayActionMode.title = getString(R.string.file_list_select_title_format, files.size)
             overlayActionMode.setMenuResource(R.menu.file_list_select)
             val menu = overlayActionMode.menu
+            menu.findItem(R.id.action_play_audio).isVisible =
+                files.any { !it.attributes.isDirectory && it.mimeType.type == "audio" }
             val isAnyFileReadOnly = files.any { it.path.fileSystem.isReadOnly }
             menu.findItem(R.id.action_cut).isVisible = !isAnyFileReadOnly
             val areAllFilesArchivePaths = files.all { it.path.isArchivePath }
@@ -939,6 +942,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
             R.id.action_extract -> {
                 extractFiles(viewModel.selectedFiles)
+                true
+            }
+            R.id.action_play_audio -> {
+                val files = viewModel.selectedFiles.toList()
+                AudioPlayback.play(requireContext(), files)
+                viewModel.clearSelectedFiles()
                 true
             }
             R.id.action_archive -> {
@@ -1217,6 +1226,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             openApk(file)
             return
         }
+        if (!file.attributes.isDirectory && file.mimeType.type == "audio") {
+            playAudioFromCurrentDirectory(file)
+            return
+        }
         if (file.isListable) {
             navigateTo(file.listablePath)
             return
@@ -1233,6 +1246,17 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     file.path, file.mimeType, decision.descriptors, this
                 )
         }
+    }
+
+    private fun playAudioFromCurrentDirectory(selectedFile: FileItem) {
+        val files = buildList {
+            for (index in 0 until adapter.itemCount) {
+                val file = adapter.getItem(index)
+                if (!file.attributes.isDirectory && file.mimeType.type == "audio") add(file)
+            }
+        }.ifEmpty { listOf(selectedFile) }
+        val startIndex = files.indexOfFirst { it.path == selectedFile.path }.coerceAtLeast(0)
+        AudioPlayback.play(requireContext(), files, startIndex)
     }
 
     private fun openApk(file: FileItem) {

@@ -4,27 +4,18 @@
 
 [![Release](https://img.shields.io/github/v/release/xiaoxiaojiaxing/MaterialFiles)](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
-**质感文件增强版** 是 [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的一个分支。它保留了原有的 Material Design 文件管理器，并在其基础上增强了重定向感知的网络存储支持（WebDAV、FTP、SFTP、SMB）、内置 OpenList 引擎（数十种网盘与对象存储后端直接接入）、全中文界面、从 OpenList 官方文档在线获取的添加教程，以及可扩展出媒体播放器、PDF 阅读器、代码编辑器等能力的进程外**插件系统**。
+**质感文件增强版** 是 [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的一个分支。它保留原有的 Material Design 文件管理体验，并增强 WebDAV、FTP、SFTP、SMB 与内置 OpenList 存储支持，提供完整中文界面、OpenList 官方驱动教程，以及本体内置的音频播放能力。进程外插件系统继续作为扩展接口供其他类型插件使用。
 
 ## 关于
 
 Material Files 是一款开源的 Material Design Android 文件管理器。它以简洁、一致的界面管理本地文件、Root 权限文件、压缩包和网络存储。
 
-本增强分支带来三项主要能力：
+本增强分支带来四项主要能力：
 
-1. **重定向感知的网络存储**：当配置的主机名只是转发到另一个地址的前端时，应用会解析重定向并连接到实际生效的主机，而不是直接失败。这对于位于域名前端或 Cloudflare 式重定向之后的自托管服务尤其有用。
-2. **内置 OpenList 存储**：应用内嵌了 [OpenList](https://github.com/OpenListTeam/OpenList) 核心，OpenList 支持的所有存储驱动（115 云、阿里云盘、百度网盘、OneDrive、Google Drive、S3 等等）都可以直接从"添加存储空间"对话框添加，并像本地目录一样浏览。
-3. **插件系统**：进程外 AIDL 插件框架（[接口文档](docs/PLUGIN_API.zh-CN.md) · [开发指南](docs/PLUGIN_DEVELOPMENT.zh-CN.md)），三方 APK 可接入文件打开链路——仓库自带示例插件（文本查看器），以及社区音乐播放器 [Sur 增强分支](https://github.com/xiaoxiaojiaxing/Sur)（全面汉化）均实测跑通全流程。插件运行在独立进程（崩溃不影响宿主），文件经逐次授权的 `content://` URI 传递。
-
-| 插件 | 说明 |
-|------|------|
-| [Sur 音乐播放器](https://github.com/xiaoxiaojiaxing/Sur) | 本地音乐播放（播放列表/后台播放/迷你播放器），界面全中文 |
-| [留声机 Gramophone](https://github.com/xiaoxiaojiaxing/Gramophone) | 媒体库播放器（歌词/均衡器/文件夹浏览），界面全中文，**文件夹页可直接浏览播放质感文件的 WebDAV/OpenList 等存储空间** |
-| plugin-sample | 参考实现（文本查看器），约 150 行 |
-
-![Sur 播放器](docs/screenshots/sur_now_playing.png)
-
-![留声机·文件夹页存储空间](docs/screenshots/gramophone_folder_storages.png)
+1. **重定向感知的网络存储**：当配置的主机名只是转发到另一个地址的前端时，应用会解析重定向并连接到实际生效的主机，而不是直接失败。这对于位于域名前端或重定向服务之后的自托管服务尤其有用。
+2. **内置 OpenList 存储**：应用内嵌 [OpenList](https://github.com/OpenListTeam/OpenList) 核心，支持的驱动可直接从“添加存储空间”对话框配置，并像本地目录一样浏览。
+3. **本体内置音频播放**：在本地、WebDAV、FTP、SFTP、SMB 与 OpenList 目录选择音频文件即可播放；支持同目录队列、系统媒体通知、后台播放与应用切换。播放通过宿主文件提供器读取，不需要先把整首远程音频复制到本地。
+4. **扩展插件系统**：进程外 AIDL 框架（[接口文档](docs/PLUGIN_API.zh-CN.md) · [开发指南](docs/PLUGIN_DEVELOPMENT.zh-CN.md)）仍可供文本查看器等扩展使用；音频播放不再依赖外部播放器 APK。
 
 ## 主要功能
 
@@ -40,13 +31,14 @@ Material Files 是一款开源的 Material Design Android 文件管理器。它�
   - WebDAV：跟随 HTTP 301/302/303/307/308 重定向，包括 HTTPS → HTTP；保留 WebDAV 方法、请求体和查询字符串；当前端剥离原始路径前缀时，自动发现真实的 WebDAV 端点；使 MOVE/COPY 的 `Destination` 与实际生效主机保持一致。
   - FTP、SFTP 和 SMB：探测 `https://<host>/` 和 `http://<host>/`，跟随重定向，并将解析出的主机用于协议连接。每次新建连接时都会重新检测，以便捕获变更后的重定向目标。
 - **凭据处理**：配置的凭据会复用到实际生效的主机；跨源时会先清除相关请求头，再重新认证。
+- **音频播放（内置）**：音频文件支持直接播放与同目录队列；Media3 后台服务提供锁屏/通知媒体控制，文件通过现有 NIO2 存储与 FileProvider 流式读取。
 - **坚实的技术基础**：Java NIO2 文件 API、LiveData/ViewModel，以及 Linux 系统调用（而非解析 `ls` 输出）。
 
 ## 安装
 
 ### 稳定安装包
 
-从 [Releases 页面](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) 下载最新 APK（`MaterialFiles-v*-arm64-x86_64.apk`，arm64 + x86_64）并安装到 Android 设备。在应用商店之外安装时，请为所用的安装器允许安装未知来源应用。
+从 [Releases 页面](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) 下载与你设备 CPU 架构对应的 APK（arm64-v8a 或 armeabi-v7a），并安装到 Android 设备。在应用商店之外安装时，请为所用安装器允许安装未知来源应用。
 
 上游项目也发布于 [Google Play](https://play.google.com/store/apps/details?id=me.zhanghai.android.files) 和 [F-Droid](https://f-droid.org/packages/me.zhanghai.android.files)。这些构建不包含本分支的重定向改动。
 

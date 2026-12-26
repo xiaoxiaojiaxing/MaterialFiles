@@ -296,6 +296,21 @@
     <string name="file_list_action_sort_directories_first">Folders first</string>
     <string name="file_list_action_view_sort_path_specific">Only for this folder</string>
     <string name="file_list_action_new_task">New window</string>
+    <string name="audio_play_selected">Play selected audio</string>
+    <string name="audio_player_title">Audio player</string>
+    <string name="audio_player_position_format">%1$s / %2$s</string>
+    <string name="audio_player_unknown_artist">Unknown artist</string>
+    <string name="audio_player_play_pause">Play or pause</string>
+    <string name="audio_player_previous">Previous track</string>
+    <string name="audio_player_next">Next track</string>
+    <string name="audio_player_rewind">Rewind 15 seconds</string>
+    <string name="audio_player_forward">Forward 15 seconds</string>
+    <string name="audio_player_rewind_label">15−</string>
+    <string name="audio_player_forward_label">15+</string>
+    <string name="audio_player_shuffle">Shuffle</string>
+    <string name="audio_player_repeat">Repeat</string>
+    <string name="audio_player_queue">Queue</string>
+    <string name="audio_player_playback_error">Playback failed, skipping track</string>
     <string name="file_list_action_navigate_up">Go up</string>
     <string name="file_list_action_navigate_to">Go to</string>
     <string name="file_list_navigate_to_title" translatable="false">@string/file_list_action_navigate_to</string>

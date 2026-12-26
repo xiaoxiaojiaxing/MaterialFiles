@@ -4,17 +4,18 @@
 
 [![Release](https://img.shields.io/github/v/release/xiaoxiaojiaxing/MaterialFiles)](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) [![License](https://img.shields.io/github/license/zhanghai/MaterialFiles?color=blue)](LICENSE)
 
-**质感文件增强版** (Material Files Enhanced) is a fork of [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles). It keeps the original Material Design file manager and enhances it with redirect-aware network storage support (WebDAV, FTP, SFTP, SMB), a built-in OpenList engine with dozens of cloud-drive and object-storage backends, a fully localized Chinese UI, online setup guides fetched from the official OpenList documentation, and an out-of-process **plugin system** for building media players, PDF viewers, code editors and more.
+**质感文件增强版** (Material Files Enhanced) is a fork of [zhanghai/MaterialFiles](https://github.com/zhanghai/MaterialFiles). It keeps the original Material Design file manager and enhances redirect-aware network storage (WebDAV, FTP, SFTP, SMB), built-in OpenList storage, a fully localized Chinese UI, official OpenList setup guides, and native audio playback. The out-of-process plugin system remains available for other extensions.
 
 ## About
 
 Material Files is an open source Material Design file manager for Android. It manages local files, root-access files, archives and network storages with a clean, consistent interface.
 
-This enhance fork adds three major capabilities:
+This enhanced fork adds four major capabilities:
 
-1. **Redirect-aware network storage**: when a configured hostname is only a front end that redirects to another address, the app resolves the redirect and connects to the effective host instead of failing. This is especially useful for self-hosted services behind domain front ends or Cloudflare-style redirects.
-2. **Built-in OpenList storage**: the [OpenList](https://github.com/OpenListTeam/OpenList) core is embedded in the app, so every storage driver OpenList supports (115 Cloud, Aliyun Drive, Baidu Netdisk, OneDrive, Google Drive, S3 and many more) can be added directly from the "Add storage" dialog and browsed like a local directory.
-3. **Plugin system**: an out-of-process AIDL plugin framework ([API docs](docs/PLUGIN_API.zh-CN.md) · [development guide](docs/PLUGIN_DEVELOPMENT.zh-CN.md)) lets third-party APKs plug into the file-open pipeline. A bundled sample (text viewer) and the community music player [Sur (Enhanced fork)](https://github.com/xiaoxiaojiaxing/Sur) — fully localized in Chinese — demonstrate the contract end to end. Plugins run in their own process (a crashing plugin never takes the host down) and receive files through per-call `content://` URI grants.
+1. **Redirect-aware network storage**: when a configured hostname redirects to another address, the app resolves the redirect and connects to the effective host instead of failing.
+2. **Built-in OpenList storage**: the [OpenList](https://github.com/OpenListTeam/OpenList) core is embedded in the app, so supported storage drivers can be added directly and browsed like local directories.
+3. **Native audio playback**: select audio files in local, WebDAV, FTP, SFTP, SMB or OpenList directories to play them with a same-folder queue, background playback, system media controls and notifications. Playback streams through the host file provider instead of copying entire remote files first.
+4. **Extension plugin system**: an out-of-process AIDL framework ([API docs](docs/PLUGIN_API.zh-CN.md) · [development guide](docs/PLUGIN_DEVELOPMENT.zh-CN.md)) remains available for text viewers and other extensions; audio playback no longer requires an external player APK.
 
 ## Main features
 
@@ -30,13 +31,14 @@ This enhance fork adds three major capabilities:
   - WebDAV: follows HTTP 301/302/303/307/308 redirects, including HTTPS → HTTP; preserves WebDAV methods, request bodies and query strings; discovers the real WebDAV endpoint when a front end strips the original path prefix; keeps MOVE/COPY `Destination` consistent with the effective host.
   - FTP, SFTP and SMB: probes `https://<host>/` and `http://<host>/`, follows redirects, and uses the resolved host for the protocol connection. Re-checks on every new connection so changed redirect targets are picked up.
 - **Credentials**: configured credentials are reused for the effective host, with cross-origin headers cleared before re-authentication.
+- **Built-in audio playback**: play audio files or same-folder queues directly; a Media3 playback service provides background and system media controls while the existing NIO2 storage/FileProvider streams local and remote files.
 - **Solid foundation**: Java NIO2 file API, LiveData/ViewModel, and Linux syscalls rather than parsing `ls` output.
 
 ## Installation
 
 ### Stable package
 
-Download the latest APK (`MaterialFiles-v*-arm64-x86_64.apk`, arm64 + x86_64) from the [Releases page](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) and install it on an Android device. When installing outside a store, allow installation from unknown sources for the installer you use.
+Download the APK matching your device CPU architecture (arm64-v8a or armeabi-v7a) from the [Releases page](https://github.com/xiaoxiaojiaxing/MaterialFiles/releases) and install it on an Android device. When installing outside a store, allow installation from unknown sources for the installer you use.
 
 The upstream project is also available on [Google Play](https://play.google.com/store/apps/details?id=me.zhanghai.android.files) and [F-Droid](https://f-droid.org/packages/me.zhanghai.android.files). Those builds do not contain this fork's redirect changes.
 
